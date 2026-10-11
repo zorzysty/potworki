@@ -742,6 +742,39 @@ body {
 	}
 }
 
+/* zorza polarna (nocna tęcza w Wiosce): cała kurtyna wolno faluje,
+   grupy promieni migoczą naprzemiennie (animation-delay inline) */
+.anim-aurora-sway {
+	animation: aurora-sway 18s ease-in-out infinite;
+}
+
+@keyframes aurora-sway {
+	0%,
+	100% {
+		transform: translateX(0);
+	}
+	50% {
+		transform: translateX(-2%);
+	}
+}
+
+.anim-aurora-shimmer {
+	transform-origin: bottom;
+	animation: aurora-shimmer 6.2s ease-in-out infinite;
+}
+
+@keyframes aurora-shimmer {
+	0%,
+	100% {
+		opacity: 0.6;
+		transform: scaleY(0.94);
+	}
+	50% {
+		opacity: 1;
+		transform: scaleY(1.04);
+	}
+}
+
 /* świetlik przy latarniach (L2+): pulsujące światełko z lekkim dryfem */
 .anim-firefly {
 	animation: firefly 3.4s ease-in-out infinite;

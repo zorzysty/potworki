@@ -507,6 +507,93 @@ const RAINBOW_BANDS = [
 	"#5cbdf2",
 	"#9b7cf6",
 ]
+// Zorza polarna: nocna postać dekoracji „Tęcza". Jak prawdziwa: kurtyna
+// pionowych promieni, najjaśniejsza (zieleń) przy dolnej, lekko sfałdowanej
+// krawędzi, gasnąca ku górze w błękit i fiolet, z ledwie widocznym różowym
+// rąbkiem u dołu (azot). Promienie są szerokie i rozmyte, więc zlewają się w
+// świecącą draperię zamiast grzebienia; mix-blend screen = światło, nie
+// farba. Dwie grupy promieni migoczą naprzemiennie, całość wolno faluje —
+// animacje na wrapperach HTML (anim-aurora-*: tylko transform + opacity),
+// nigdy wewnątrz SVG. viewBox rozciągany (preserveAspectRatio none) jak
+// Terrain. Kontener (VillageScreen) to tylko górny pas nieba — zorza nigdy nie
+// nachodzi na góry ani budowle (decyzja maintainera).
+const AURORA_W = 400
+const AURORA_H = 120
+// dolna krawędź kurtyny: dwie nałożone fale = fałdy
+const auroraBase = (x: number) =>
+	104 + 9 * Math.sin(x / 70) + 5 * Math.sin(x / 23 + 1.3)
+// deterministyczny „szum" z sinusów (bez Math.random — stabilny render)
+const AURORA_RAYS = Array.from({ length: 64 }, (_, i) => {
+	const x = -4 + i * 6.5
+	const n = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1
+	const m = Math.abs(Math.sin(i * 78.233) * 12345.678) % 1
+	return {
+		x,
+		y: auroraBase(x),
+		h: 50 + n * 60,
+		w: 7 + m * 9,
+		o: 0.3 + n * 0.45,
+		group: i % 2,
+	}
+})
+
+export function AuroraArt() {
+	const uid = useId()
+	const grad = `aur-${uid}`
+	return (
+		<span
+			className="anim-aurora-sway block h-full w-full mix-blend-screen blur-[3px]"
+			aria-hidden="true"
+		>
+			{[0, 1].map((group) => (
+				<span
+					key={group}
+					className="anim-aurora-shimmer absolute inset-0"
+					style={{ animationDelay: group ? "-3.1s" : "0s" }}
+				>
+					<svg
+						viewBox={`0 0 ${AURORA_W} ${AURORA_H}`}
+						preserveAspectRatio="none"
+						className="block h-full w-full"
+					>
+						<defs>
+							{/* userSpaceOnUse: gradient pionowej linii w objectBoundingBox
+							    ma zerową szerokość i nie renderuje się */}
+							<linearGradient
+								id={grad}
+								gradientUnits="userSpaceOnUse"
+								x1="0"
+								y1="0"
+								x2="0"
+								y2={AURORA_H}
+							>
+								<stop offset="0%" stopColor="#8a6cff" stopOpacity={0} />
+								<stop offset="40%" stopColor="#6fd6ff" stopOpacity={0.35} />
+								<stop offset="78%" stopColor="#7dffb0" stopOpacity={0.95} />
+								<stop offset="90%" stopColor="#ffa6e0" stopOpacity={0.6} />
+								<stop offset="100%" stopColor="#ffa6e0" stopOpacity={0} />
+							</linearGradient>
+						</defs>
+						{AURORA_RAYS.filter((r) => r.group === group).map((r) => (
+							<line
+								key={r.x}
+								x1={r.x}
+								y1={r.y}
+								x2={r.x}
+								y2={r.y - r.h}
+								stroke={`url(#${grad})`}
+								strokeWidth={r.w}
+								strokeLinecap="round"
+								opacity={r.o}
+							/>
+						))}
+					</svg>
+				</span>
+			))}
+		</span>
+	)
+}
+
 export function RainbowArc() {
 	return (
 		<svg viewBox="0 0 200 100" className="block w-full" aria-hidden="true">

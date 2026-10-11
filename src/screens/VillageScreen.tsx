@@ -1,5 +1,5 @@
 import confetti from "canvas-confetti"
-import { useCallback, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react"
 import { BigButton } from "../components/BigButton"
 import { CatalogHeader } from "../components/CatalogHeader"
 import { GoalProgressBar } from "../components/GoalProgressBar"
@@ -19,6 +19,7 @@ import {
 } from "../components/village/layout"
 import { Resident } from "../components/village/Resident"
 import {
+	AuroraArt,
 	BirdsArt,
 	BushArt,
 	ButterflyArt,
@@ -150,6 +151,37 @@ const CLOUDS: readonly {
 ]
 
 // gwiazdy nakładki wieczoru
+// słońce/księżyc: przy maks latarniach to przycisk dzień/noc (ten sam
+// przełącznik co tap w latarnie). z-[125] = nad nakładką nocy (z-120) i
+// winietą (z-110), żeby klik trafiał w orb niezależnie od warstw sceny.
+function SkyToggle({
+	active,
+	onToggle,
+	children,
+}: {
+	active: boolean
+	onToggle: () => void
+	children: ReactNode
+}) {
+	if (!active) {
+		return (
+			<span className="pointer-events-none absolute left-[3%] top-[2%]">
+				{children}
+			</span>
+		)
+	}
+	return (
+		<button
+			type="button"
+			onClick={onToggle}
+			aria-label="Przełącz dzień i noc"
+			className="pointer-events-auto absolute left-[3%] top-[2%] z-[125] min-h-16 min-w-16 touch-manipulation active:scale-95"
+		>
+			{children}
+		</button>
+	)
+}
+
 const NIGHT_STARS = [
 	{ l: "22%", t: "6%", s: "text-sm", d: "0s" },
 	{ l: "36%", t: "12%", s: "text-xs", d: "0.5s" },
@@ -293,11 +325,13 @@ export function VillageScreen() {
 		confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } })
 	}
 
+	// maks latarnie stają się zabawką: tap w latarnie ALBO w słońce/księżyc
+	// przełącza dzień/wieczór (arkusz latarni nadal dostępny z listy 🛠️)
+	const canToggleEvening = latarnie >= MAX_BUILDING_LEVEL
+	const toggleEvening = () => setEvening((e) => !e)
 	const openPlot = (id: BuildingId) => {
-		// maks latarnie stają się zabawką: tap przełącza dzień/wieczór
-		// (arkusz latarni nadal dostępny z listy 🛠️)
-		if (id === "latarnie" && latarnie >= MAX_BUILDING_LEVEL) {
-			setEvening((e) => !e)
+		if (id === "latarnie" && canToggleEvening) {
+			toggleEvening()
 			return
 		}
 		setSheet({ kind: "building", id })
@@ -375,9 +409,9 @@ export function VillageScreen() {
 					    słońce chowa się na wieczór (księżyc przejmuje jego miejsce
 					    w nakładce wieczoru; nigdy oba naraz) */}
 							{!night && (
-								<span className="pointer-events-none absolute left-[3%] top-[2%]">
+								<SkyToggle active={canToggleEvening} onToggle={toggleEvening}>
 									<SunArt />
-								</span>
+								</SkyToggle>
 							)}
 							<span
 								className="pointer-events-none absolute left-[60%] top-[12%]"
@@ -404,7 +438,7 @@ export function VillageScreen() {
 							{/* tęcza POD terenem (z-1 < z-2): kotwiczona DOŁEM w paśmie gór
 					    (bottom 74% = dół łuku na 26% wysokości sceny; szczyty gór sięgają
 					    ~16–28%), więc nogi wyrastają zza gór, a łuk jest cały widoczny */}
-							{has("tecza") && (
+							{has("tecza") && !night && (
 								<span
 									className="pointer-events-none absolute bottom-[74%] left-[56%] z-[1] opacity-80"
 									style={{ width: "clamp(170px, 30%, 320px)" }}
@@ -708,9 +742,17 @@ export function VillageScreen() {
 							{night && (
 								<div className="pointer-events-none absolute inset-0 z-[120] bg-gradient-to-b from-indigo-950/70 via-indigo-900/40 to-indigo-950/25">
 									{/* księżyc w miejscu słońca (podmiana, nie duet) */}
-									<span className="absolute left-[4%] top-[3%]">
+									<SkyToggle active onToggle={toggleEvening}>
 										<MoonArt />
-									</span>
+									</SkyToggle>
+									{/* Tęcza nocą zamienia się w zorzę polarną (ta sama dekoracja);
+							    tylko górny pas nieba — szczyty gór zaczynają się ~16%,
+							    więc zorza nie nachodzi na góry ani budowle */}
+									{has("tecza") && (
+										<span className="absolute inset-x-0 top-0 h-[16%]">
+											<AuroraArt />
+										</span>
+									)}
 									{NIGHT_STARS.map((star) => (
 										<span
 											key={star.l}
