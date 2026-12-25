@@ -1,5 +1,5 @@
 import type { Fact, FactKey } from "./facts"
-import { budgetMs, STAGES, shuffle, unlockedFacts } from "./facts"
+import { ALL_FACTS, budgetMs, STAGES, shuffle, unlockedFacts } from "./facts"
 
 export interface FactStats {
 	attempts: number // tylko pierwsze próby
@@ -242,32 +242,31 @@ export function visitStage(
 	return weakest
 }
 
-// Plan rundy-wizyty (lustro introRoundPlan): połowa (zaokrąglona w górę)
-// z odwiedzanej tabliczki (stageFacts(visited)), reszta z pozostałych
-// starszych działań — wszędzie waga „słabsze częściej" (sampleDistinct).
-// Zwraca `total` różnych działań w losowej kolejności; gdy pula odwiedzanej
-// tabliczki jest mniejsza niż połowa, resztę dobiera z pozostałych starszych.
-export function visitRoundPlan(
+// Tabliczka powtarzana u Strażnika etapu `visited` — zaproszenie („Tabliczka ×N")
+// i plan rundy czytają tę samą. Etap bazowy wprowadza cztery czynniki naraz
+// (1, 2, 5, 10), więc wygrywa najsłabszy z nich; dalej każdy etap ma jeden.
+export function visitFactor(
 	facts: Partial<Record<FactKey, FactStats>>,
 	visited: number,
-	stage: number,
-	total: number,
-	rand: () => number,
-): Fact[] {
-	const focus = sampleDistinct(
-		stageFacts(visited),
-		facts,
-		Math.ceil(total / 2),
+): number {
+	const pool = unlockedFacts(visited)
+	const mean = (factor: number) =>
+		meanMastery(
+			facts,
+			pool.filter((f) => f.a === factor || f.b === factor),
+		)
+	return (STAGES[visited] ?? [1]).reduce((weakest, factor) =>
+		mean(factor) < mean(weakest) ? factor : weakest,
+	)
+}
+
+// Plan rundy-wizyty: CAŁA tabliczka ×factor (×1…×10) w losowej kolejności —
+// także działania z czynnikami, których bramy jeszcze nie otworzyły.
+export function visitRoundPlan(factor: number, rand: () => number): Fact[] {
+	return shuffle(
+		ALL_FACTS.filter((f) => f.a === factor || f.b === factor),
 		rand,
 	)
-	const focusKeys = new Set(focus.map((f) => f.key))
-	const rest = sampleDistinct(
-		olderFacts(stage).filter((f) => !focusKeys.has(f.key)),
-		facts,
-		total - focus.length,
-		rand,
-	)
-	return shuffle([...focus, ...rest], rand)
 }
 
 // Odblokowanie (hybryda): najnowsza tabliczka spróbowana w całości i opanowana (avg ≥ próg)

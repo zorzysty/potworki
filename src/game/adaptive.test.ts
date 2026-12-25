@@ -16,6 +16,7 @@ import {
 	stageFacts,
 	stageProgress,
 	VISIT_BONUS,
+	visitFactor,
 	visitRoundPlan,
 	visitStage,
 } from "./adaptive"
@@ -274,26 +275,20 @@ describe("odwiedziny u Strażnika (visitStage / visitRoundPlan)", () => {
 		expect(visitStage(facts, 2)).toBe(1)
 	})
 
-	test("visitRoundPlan: 10 różnych działań, ≥5 z odwiedzanej tabliczki, wszystkie ze starszej puli", () => {
-		const facts = withStageMastery(withStageMastery({}, 0, 0.2), 1, 0.4)
-		const plan = visitRoundPlan(facts, 0, 2, 10, mulberry32(7))
-		expect(plan.length).toBe(10)
-		expect(new Set(plan.map((f) => f.key)).size).toBe(10)
-		// co najmniej połowa z odwiedzanej tabliczki (reszta może też z niej trafić)
-		const focusKeys = new Set(stageFacts(0).map((f) => f.key))
-		expect(
-			plan.filter((f) => focusKeys.has(f.key)).length,
-		).toBeGreaterThanOrEqual(5)
-		// wszystko ze starszej puli etapu 2 (unlockedFacts(1))
-		const olderPool = new Set(unlockedFacts(1).map((f) => f.key))
-		for (const f of plan) expect(olderPool.has(f.key)).toBe(true)
+	test("visitFactor: etap bazowy → najsłabszy z 1/2/5/10, dalej czynnik etapu", () => {
+		const facts = withStageMastery({}, 0, 0.9)
+		facts["5x5"] = { ...emptyStats(), attempts: 1, mastery: 0.1 }
+		expect(visitFactor(facts, 0)).toBe(5)
+		expect(visitFactor(facts, 2)).toBe(4)
 	})
 
-	test("visitRoundPlan: deterministyczny przy tym samym seedzie", () => {
-		const facts = withStageMastery(withStageMastery({}, 0, 0.2), 1, 0.4)
-		const a = visitRoundPlan(facts, 0, 2, 10, mulberry32(7)).map((f) => f.key)
-		const b = visitRoundPlan(facts, 0, 2, 10, mulberry32(7)).map((f) => f.key)
-		expect(a).toEqual(b)
+	test("visitRoundPlan: cała tabliczka ×4, od 4×1 do 4×10, w losowej kolejności", () => {
+		const plan = visitRoundPlan(4, mulberry32(7))
+		const others = plan.map((f) => (f.a === 4 ? f.b : f.a))
+		expect(others).not.toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+		expect(others.sort((a, b) => a - b)).toEqual([
+			1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+		])
 	})
 })
 
