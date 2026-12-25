@@ -61,7 +61,7 @@ const BESIDE_CROWN: Partial<Record<number, string>> = {
 const EYES = [
 	"Patrzy na świat dwojgiem okrągłych oczu", // 0
 	"Spogląda jednym wielkim okiem", // 1
-	"Przymyka senne oczka", // 2
+	"Ma łagodne spojrzenie", // 2
 	"Ma roziskrzone spojrzenie", // 3
 	"Widzi wszystko trojgiem oczu", // 4
 ]

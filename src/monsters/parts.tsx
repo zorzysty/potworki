@@ -363,10 +363,9 @@ const EYE_SETS: [number, number, number][][] = [
 
 // warstwy `d` per wariant oczu
 const EYE_ART = EYE_SETS.map((eyes, variant) => {
-	const sleepy = variant === 2
 	const sparkly = variant === 3
 	const layer = (f: (x: number, y: number, r: number) => string) =>
-		eyes.map(([x, y, r]) => f(x, sleepy ? y + 3 : y, r)).join("")
+		eyes.map(([x, y, r]) => f(x, y, r)).join("")
 	return {
 		white: eyes.map(([x, y, r]) => dot(x, y, r)).join(""),
 		iris: layer((x, y, r) => dot(x + r * 0.05, y + r * 0.08, r * 0.7)),
@@ -380,17 +379,9 @@ const EYE_ART = EYE_SETS.map((eyes, variant) => {
 				? dot(x - r * 0.22, y - r * 0.24, r * 0.29) +
 					dot(x + r * 0.34, y + r * 0.32, r * 0.19) +
 					dot(x - r * 0.24, y + r * 0.42, r * 0.1)
-				: dot(x - r * 0.24, y - r * (sleepy ? 0.1 : 0.28), r * 0.23) +
+				: dot(x - r * 0.24, y - r * 0.28, r * 0.23) +
 					dot(x + r * 0.34, y + r * 0.36, r * 0.11),
 		),
-		lid: sleepy
-			? eyes
-					.map(
-						([x, y, r]) =>
-							`M${n(x - r)} ${y}A${r} ${r} 0 0 1 ${n(x + r)} ${y}Q${x} ${n(y - r * 0.85)} ${n(x - r)} ${y}Z`,
-					)
-					.join("")
-			: null,
 	}
 })
 
@@ -414,15 +405,6 @@ export function Eyes({
 			<path d={art.glow} fill={palette.glow} />
 			<path d={art.pupil} fill={INK} />
 			<path d={art.glint} fill="#fff" />
-			{art.lid && (
-				<path
-					d={art.lid}
-					fill={palette.base}
-					stroke={palette.outline}
-					strokeWidth={4}
-					strokeLinejoin="round"
-				/>
-			)}
 		</>
 	)
 }
