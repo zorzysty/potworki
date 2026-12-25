@@ -1,8 +1,8 @@
-import confetti from "canvas-confetti"
 import { useEffect, useState } from "react"
 import { EXPEDITIONS_BY_ID } from "../game/expeditions"
 import type { RoundState } from "../game/round"
 import { MONSTERS } from "../monsters/catalog"
+import { confetti } from "./confetti"
 import { MonsterStage } from "./MonsterStage"
 import { RARITY_META } from "./rarity"
 import { useScrollLock } from "./useScrollLock"
@@ -39,9 +39,9 @@ export function ExpeditionReturn({
 		<button
 			type="button"
 			onClick={revealed ? onDone : undefined}
-			className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-slate-900/70 p-6 backdrop-blur-sm"
+			className="splash fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 p-6"
 		>
-			<div className="anim-pop text-3xl font-extrabold text-white/90">
+			<div className="anim-pop text-3xl font-extrabold text-white">
 				Powrót z wyprawy! 🎒
 			</div>
 
@@ -56,34 +56,34 @@ export function ExpeditionReturn({
 				)}
 			</div>
 
-			<div className="anim-pop-in flex w-full max-w-sm flex-col items-center gap-2 rounded-[2.5rem] bg-white/95 p-5 shadow-2xl">
-				<div className="text-lg font-extrabold text-slate-500">
+			<div className="anim-pop-in flex w-full max-w-sm flex-col items-center gap-2 rounded-[2.5rem] bg-[var(--paper)] p-5 shadow-[0_8px_0_#2a1766]">
+				<div className="text-lg font-extrabold text-[var(--ink-soft)]">
 					{EXPEDITIONS_BY_ID.get(back.typeId)?.name}
 				</div>
-				<div className="text-2xl font-extrabold text-amber-500">
+				<div className="text-2xl font-extrabold text-amber-700">
 					+{back.rewardIskierki} ✨
 				</div>
 				{foundMonster &&
 					(revealed ? (
 						<div className="anim-pop flex flex-col items-center gap-1 pt-1">
-							<div className="text-xl font-extrabold text-grape-dark">
+							<div className="text-xl font-extrabold text-[var(--ink)]">
 								Nowy potworek: {foundMonster.name}!
 							</div>
 							<span
-								className={`rounded-full px-3 py-1 text-sm font-extrabold ${RARITY_META[foundMonster.rarity].badge}`}
+								className={`rounded-full px-4 py-1 text-base font-extrabold ${RARITY_META[foundMonster.rarity].badge}`}
 							>
 								{RARITY_META[foundMonster.rarity].label}
 							</span>
 						</div>
 					) : (
-						<div className="text-xl font-extrabold text-grape-dark">
+						<div className="text-xl font-extrabold text-[var(--ink)]">
 							Ktoś przyszedł razem z wyprawą…
 						</div>
 					))}
 			</div>
 
 			{revealed && (
-				<div className="anim-bounce-slow text-xl font-extrabold text-white/80">
+				<div className="anim-bounce-slow text-xl font-extrabold text-white">
 					Dotknij, aby kontynuować
 				</div>
 			)}

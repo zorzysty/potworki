@@ -1,4 +1,4 @@
-import { memo, useState } from "react"
+import { memo, useRef, useState } from "react"
 import { BigButton } from "../components/BigButton"
 import { CardModal } from "../components/CardModal"
 import { CatalogHeader } from "../components/CatalogHeader"
@@ -7,9 +7,10 @@ import { CreatureCardArt } from "../components/CreatureCardArt"
 import { ExpeditionDetails } from "../components/ExpeditionDetails"
 import { HelpTip } from "../components/HelpTip"
 import { HomeArt } from "../components/HomeArt"
+import { usePaintInIdle } from "../components/idle"
 import { MonsterStage } from "../components/MonsterStage"
 import { MODE_BADGES, MODE_NAMES } from "../components/modeLabels"
-import { CARD_THEME, RARITY_META } from "../components/rarity"
+import { RARITY_META } from "../components/rarity"
 import { SparkWallet } from "../components/SparkWallet"
 import { ownedCount as collectionCount } from "../game/collection"
 import type { CosmeticSlot, CosmeticsState } from "../game/cosmetics"
@@ -219,12 +220,12 @@ function ExpeditionSection({
 				) : monsterId === companionId ? (
 					// przyjaciel nigdy nie wyjeżdża:
 					// łagodna linijka, nie zablokowany przycisk
-					<div className="px-4 pb-4 text-center text-sm font-bold text-slate-500">
+					<div className="creature-expedition-note">
 						Przyjaciel woli zostać z Tobą 💛
 					</div>
 				) : expedition ? (
 					// ktoś inny jest w drodze
-					<div className="px-4 pb-4 text-center text-sm font-bold text-slate-500">
+					<div className="creature-expedition-note">
 						Ktoś już jest na wyprawie — poczekaj na jego powrót
 					</div>
 				) : (
@@ -241,24 +242,24 @@ function ExpeditionSection({
 										<span className="text-lg font-extrabold text-grape-dark">
 											{def.name}
 										</span>
-										<span className="whitespace-nowrap text-sm font-extrabold text-slate-500">
+										<span className="whitespace-nowrap text-sm font-extrabold text-[var(--ink-soft)]">
 											{def.durationRounds} rund ·{" "}
-											<span className="text-amber-500">
+											<span className="text-amber-700">
 												+{def.rewardIskierki} ✨
 											</span>
 										</span>
 									</span>
-									<span className="text-xs font-bold text-slate-400">
+									<span className="text-sm font-semibold text-[var(--ink-soft)]">
 										{def.description}
 									</span>
 									{/* własny chip, nie w nagłówku (długi tekst rozpychał kartę) */}
 									{label && (
-										<span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-extrabold text-violet-600">
+										<span className="rounded-full bg-violet-100 px-3 py-1 text-[13px] font-extrabold text-violet-800">
 											{label}
 										</span>
 									)}
 									{!unlocked && (
-										<span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-extrabold text-sky-600">
+										<span className="rounded-full bg-sky-100 px-3 py-1 text-[13px] font-extrabold text-sky-800">
 											{buildingLevel(village, "plac-zabaw") === 0
 												? "Zbuduj Plac Zabaw w Wiosce! 🔒"
 												: "Ulepsz Plac Zabaw! 🔒"}
@@ -275,12 +276,12 @@ function ExpeditionSection({
 										sendExpedition(monsterId, def.id)
 										onSent()
 									}}
-									className={`${rowClass} touch-manipulation bg-white text-left active:scale-[0.98]`}
+									className={`${rowClass} touch-manipulation`}
 								>
 									{row}
 								</button>
 							) : (
-								<div key={def.id} className={`${rowClass} bg-white/60`}>
+								<div key={def.id} className={rowClass}>
 									{row}
 								</div>
 							)
@@ -324,10 +325,8 @@ function MonsterCard({
 	const originKnown =
 		origin !== null &&
 		(origin.kind === "region" ? origin.stage <= unlockedStage : true)
-	// Oprawa karty wg rzadkości (ramka/blask całego modala, gradient okna z artem itd.)
-	const cardTheme = CARD_THEME[monster.rarity]
 	// Założona ramka (kosmetyka planu 014, slot "frame") podmienia SAMĄ ramkę
-	// modala (cardClasses za cardTheme.card); rzadkość zostaje czytelna przez
+	// modala (kolor krawędzi z `data-rarity`); rzadkość zostaje czytelna przez
 	// wstążkę RARITY_META.badge i nietknięte kafle siatki. Bez ramki wygląd
 	// identyczny jak dotąd. Uwaga: seam to kontener karty, NIE prop `frame`
 	// MonsterStage (okno z artem to tylko jedna strefa karty) — ewentualny
@@ -340,7 +339,8 @@ function MonsterCard({
 
 	return (
 		<div
-			className={`creature-detail scrollbar-none border-4 ${frameDef?.cardClasses ?? cardTheme.card}`}
+			data-rarity={monster.rarity}
+			className={`creature-detail scrollbar-none border-4 ${frameDef?.cardClasses ?? "creature-detail-edge"}`}
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="creature-detail-title"
@@ -352,10 +352,6 @@ function MonsterCard({
 				{/* założone tło wypełnia całe okno z artem (okno ma overflow-hidden
 				    i jest przycięte ramką karty) */}
 				<EquippedBackground monsterId={monsterId} className="" />
-				{/* radialny blask za potworkiem */}
-				<div
-					className={`pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl ${cardTheme.halo}`}
-				/>
 				{/* iskry — tylko legendarny */}
 				{monster.rarity === "legendary" && (
 					<>
@@ -384,9 +380,7 @@ function MonsterCard({
 					</>
 				)}
 				{/* wstążka rzadkości */}
-				<div
-					className={`creature-detail-ribbon ${RARITY_META[monster.rarity].badge}`}
-				>
+				<div className="creature-detail-ribbon">
 					{RARITY_META[monster.rarity].label}
 				</div>
 				{isDivisionOnly(monsterId) && (
@@ -433,9 +427,7 @@ function MonsterCard({
 				<div className="creature-detail-heading">
 					<h2 id="creature-detail-title">{monster.name}</h2>
 					{lore && (
-						<div className={`text-base font-extrabold ${cardTheme.accent}`}>
-							{lore.species}
-						</div>
+						<div className="creature-detail-species">{lore.species}</div>
 					)}
 					{monster.rarity === "legendary" && (
 						<div className="anim-rainbow mt-0.5 h-1.5 w-24 rounded-full bg-gradient-to-r from-amber-300 via-pink-300 to-violet-300" />
@@ -449,26 +441,20 @@ function MonsterCard({
 				<div className="creature-detail-stats">
 					{origin && (
 						<div className="creature-detail-stat">
-							<span className="text-[0.65rem] font-bold uppercase tracking-wide text-slate-400">
-								Pochodzi z
-							</span>
+							<span className="creature-detail-label">Pochodzi z</span>
 							{originKnown ? (
-								<span
-									className={`w-full rounded-full px-2 py-1 text-center text-xs font-extrabold leading-snug ${origin.color}`}
-								>
+								<span className={`creature-detail-origin ${origin.color}`}>
 									{origin.emoji} {origin.name}
 								</span>
 							) : (
-								<span className="w-full rounded-full bg-slate-100 px-2 py-1 text-center text-xs font-extrabold leading-snug text-slate-400">
+								<span className="creature-detail-origin bg-slate-200 text-slate-700">
 									🌫️ Z nieodkrytej krainy…
 								</span>
 							)}
 						</div>
 					)}
 					<div className="creature-detail-stat">
-						<span className="text-[0.65rem] font-bold uppercase tracking-wide text-slate-400">
-							Poznany
-						</span>
+						<span className="creature-detail-label">Poznany</span>
 						<span className="creature-detail-date">
 							{new Date(owned.hatchedAt).toLocaleDateString("pl-PL")}
 						</span>
@@ -480,14 +466,14 @@ function MonsterCard({
 
 				{/* ===== PRZYJACIEL: wybór ulubieńca ===== */}
 				{monsterId === companionId ? (
-					<div className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-rose-50 px-4 py-3 text-lg font-extrabold text-rose-500">
+					<div className="creature-detail-friend bg-rose-100 text-rose-700">
 						💛 To Twój przyjaciel
 					</div>
 				) : expedition?.monsterId === monsterId ? (
 					/* podróżnik nie może teraz
 				   zostać przyjacielem (guard w store jest źródłem prawdy;
 				   łagodna linijka zamiast martwego przycisku) */
-					<div className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-sky-50 px-4 py-3 text-lg font-extrabold text-sky-600">
+					<div className="creature-detail-friend bg-sky-100 text-sky-800">
 						🎒 Wróci z wyprawy — wtedy możecie się zaprzyjaźnić!
 					</div>
 				) : (
@@ -497,7 +483,6 @@ function MonsterCard({
 								setCompanion(monsterId)
 								onClose()
 							}}
-							variant="secondary"
 							className="creature-detail-primary w-full"
 						>
 							Zostań moim przyjacielem! 💛
@@ -534,11 +519,12 @@ function MonsterCardLocked({
 	const setDreamMonster = useGame((s) => s.setDreamMonster)
 	const monster = MONSTERS[monsterId]
 	if (!monster) return null
-	const cardTheme = CARD_THEME[monster.rarity]
 
 	return (
 		<div
-			className={`creature-detail scrollbar-none border-4 ${cardTheme.card}`}
+			data-rarity={monster.rarity}
+			data-owned={false}
+			className="creature-detail creature-detail-edge scrollbar-none border-4"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="creature-detail-title"
@@ -546,16 +532,15 @@ function MonsterCardLocked({
 			<div className="creature-detail-hero creature-detail-mystery">
 				<CreatureCardArt kind="habitat" />
 				<CreatureCardArt kind="portrait" />
-				<MonsterSvg
-					id={monsterId}
-					size={180}
-					animate={false}
-					className="monster-silhouette"
-				/>
-
-				<div
-					className={`creature-detail-ribbon ${RARITY_META[monster.rarity].badge}`}
-				>
+				<div className="creature-detail-stage relative flex justify-center">
+					<MonsterSvg
+						id={monsterId}
+						size={180}
+						animate={false}
+						className="monster-silhouette"
+					/>
+				</div>
+				<div className="creature-detail-ribbon">
 					{RARITY_META[monster.rarity].label}
 				</div>
 			</div>
@@ -564,28 +549,28 @@ function MonsterCardLocked({
 					<h2 id="creature-detail-title">???</h2>
 				</div>
 				{isDivisionOnly(monsterId) && (
-					<div className="rounded-full bg-violet-100 px-4 py-1 text-sm font-extrabold text-violet-600">
+					<div className="creature-detail-exclusive bg-violet-100 text-violet-800">
 						➗ Tylko za dzielenie
 					</div>
 				)}
 				{/* etykieta trybu luki */}
 				{isGapOnly(monsterId) && (
-					<div className="rounded-full bg-fuchsia-100 px-4 py-1 text-sm font-extrabold text-fuchsia-600">
+					<div className="creature-detail-exclusive bg-fuchsia-100 text-fuchsia-800">
 						🧩 Tylko za zgadywanie liczby
 					</div>
 				)}
 				{isPairsOnly(monsterId) && (
-					<div className="rounded-full bg-sky-100 px-4 py-1 text-sm font-extrabold text-sky-600">
+					<div className="creature-detail-exclusive bg-sky-100 text-sky-800">
 						{MODE_BADGES.pairs} Tylko za {MODE_NAMES.pairs}
 					</div>
 				)}
 				{isFeedOnly(monsterId) && (
-					<div className="rounded-full bg-rose-100 px-4 py-1 text-sm font-extrabold text-rose-600">
+					<div className="creature-detail-exclusive bg-rose-100 text-rose-800">
 						{MODE_BADGES.feed} Tylko za {MODE_NAMES.feed}
 					</div>
 				)}
 				{isMemoryOnly(monsterId) && (
-					<div className="rounded-full bg-teal-100 px-4 py-1 text-sm font-extrabold text-teal-600">
+					<div className="creature-detail-exclusive bg-teal-100 text-teal-800">
 						{MODE_BADGES.memory} Tylko za {MODE_NAMES.memory}
 					</div>
 				)}
@@ -661,8 +646,10 @@ const CollectionTile = memo(function CollectionTile({
 			<button
 				type="button"
 				onClick={() => onSelect(monster.id)}
-				className={`collection-tile border-2 ${tileFrame ?? RARITY_META[monster.rarity].border} ${isDream ? "ring-4 ring-amber-300" : ""}`}
+				className={`collection-tile border-3 ${tileFrame ?? "collection-tile-edge"}`}
+				data-rarity={monster.rarity}
 				data-owned={owned}
+				data-dream={isDream}
 				aria-label={`${owned ? monster.name : "???"}, ${RARITY_META[monster.rarity].label}${isDream ? ", wymarzony" : ""}${traveling ? ", na wyprawie" : ""}`}
 			>
 				{/* tło wypełnia cały kafel (nie okno z artem jak na karcie);
@@ -696,15 +683,13 @@ const CollectionTile = memo(function CollectionTile({
 						/>
 					)}
 				</div>
-				<div
-					className={`collection-tile-name ${equipped.background ? "collection-name-backed" : ""}`}
-				>
-					{owned ? monster.name : "???"}
-				</div>
-				<span
-					className={`collection-tile-rarity ${RARITY_META[monster.rarity].badge}`}
-				>
-					{RARITY_META[monster.rarity].label}
+				<span className="collection-tile-plate">
+					<span className="collection-tile-name">
+						{owned ? monster.name : "???"}
+					</span>
+					<span className="collection-tile-rarity">
+						{RARITY_META[monster.rarity].label}
+					</span>
 				</span>
 				{isDream && <div className="collection-dream">✨</div>}
 				{isDivisionOnly(monster.id) && (
@@ -751,6 +736,8 @@ export function CollectionScreen() {
 	const [selectedId, setSelectedId] = useState<number | null>(null)
 
 	const [filter, setFilter] = useState<"all" | "owned" | "locked">("all")
+	const gridRef = useRef<HTMLDivElement>(null)
+	usePaintInIdle(gridRef, filter)
 	const ownedCount = collectionCount(ownedMonsters)
 	// studnia życzeń: bez fontanny przycisk kupna ustępuje zajawce (fontanna →
 	// Wioska); guard w store czyta ten sam obiekt
@@ -882,7 +869,7 @@ export function CollectionScreen() {
 					</button>
 				</div>
 			)}
-			<div className="collection-grid">
+			<div ref={gridRef} className="collection-grid">
 				{visibleMonsters.map((monster) => (
 					<CollectionTile
 						key={monster.id}

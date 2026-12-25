@@ -1,0 +1,270 @@
+/* Arkusz budowy: ta sama jasna karta co w Kolekcji; zieleń = stać cię,
+   złoto = zdobyte (cel, najwyższy poziom). */
+.village-modal {
+	max-width: 620px;
+}
+.village-sheet {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+	border-radius: 32px;
+	background: var(--paper);
+	box-shadow: 0 8px 0 #292549;
+	color: var(--ink);
+}
+.village-sheet .text-grape-dark {
+	color: var(--ink);
+}
+.village-sheet .text-slate-400 {
+	color: var(--ink-soft);
+}
+.village-sheet-scroll {
+	min-height: 0;
+	overflow-y: auto;
+	margin-block: 12px;
+	padding: 6px 24px 12px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--lip) transparent;
+}
+.village-sheet-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 64px;
+	padding-left: 28px;
+	margin-bottom: 16px;
+}
+.village-modal .village-sheet button {
+	min-height: 64px;
+}
+.village-sheet .village-sheet-header > button {
+	border-radius: var(--radius-control);
+	background: var(--paper-lilac);
+	color: var(--ink);
+	font-size: 17px;
+	box-shadow: 0 4px 0 var(--lip);
+}
+.village-sheet button:focus-visible {
+	outline: 3px solid var(--color-grape-dark);
+	outline-offset: 3px;
+}
+.village-building-detail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	text-align: center;
+}
+.village-building-detail > :first-child {
+	font-size: clamp(26px, 4vw, 32px);
+	line-height: 1.1;
+}
+.village-level {
+	padding: 4px 16px;
+	border-radius: 999px;
+	background: var(--paper-lilac);
+	font-size: 16px;
+	font-weight: 800;
+}
+.village-building-preview {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+	height: 210px;
+	padding: 16px;
+	border-radius: 24px;
+	background:
+		radial-gradient(ellipse 75% 34% at 50% 100%, #a2cdaa 99%, transparent),
+		linear-gradient(180deg, #bad8e9, #eef7fa);
+}
+.village-building-description {
+	max-width: 400px;
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--ink-soft);
+}
+.village-maxed {
+	width: 100%;
+	padding: 14px 20px;
+	border-radius: var(--radius-control);
+	background: #f4e1a8;
+	color: var(--sun-ink);
+	font-size: 20px;
+	font-weight: 800;
+}
+.village-savings {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	padding: 12px 18px 16px;
+	border-radius: var(--radius-control);
+	background: var(--paper-lilac);
+	font-size: 19px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.village-savings-track {
+	height: 14px;
+	overflow: hidden;
+	border-radius: 20px;
+	background: #d1c9e2;
+}
+.village-savings-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--sun-fill);
+}
+/* zakup: biały napis wymaga ciemniejszego końca zieleni niż --leaf-fill */
+.village-sheet .village-primary,
+.village-buy {
+	border: 0;
+	border-radius: var(--radius-control);
+	background: linear-gradient(180deg, #59856a, var(--leaf-lip));
+	color: #fff;
+	box-shadow: 0 5px 0 #2c4437;
+	font-weight: 800;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	touch-action: manipulation;
+}
+.village-buy {
+	padding: 8px 14px;
+	font-size: 17px;
+	box-shadow: 0 4px 0 #2c4437;
+}
+.village-sheet .village-primary:active,
+.village-buy:active {
+	transform: translateY(3px);
+	box-shadow: 0 1px 0 #2c4437;
+}
+.village-goal-toggle {
+	width: 100%;
+	border-radius: var(--radius-control);
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow:
+		0 4px 0 var(--lip),
+		inset 0 0 0 2px var(--line);
+	font-size: 19px;
+	font-weight: 800;
+	touch-action: manipulation;
+}
+.village-goal-toggle[aria-pressed="true"] {
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	box-shadow: 0 4px 0 var(--sun-lip);
+}
+.village-goal-toggle:active {
+	transform: translateY(3px);
+}
+.village-building-list,
+.village-stock {
+	display: grid;
+	gap: 12px;
+	width: 100%;
+}
+.village-stock {
+	margin-top: 6px;
+	text-align: left;
+}
+.village-stock-tabs {
+	margin-bottom: 0;
+	background: var(--paper-lilac);
+}
+.village-shelf-title {
+	font-size: 19px;
+	font-weight: 800;
+	line-height: 1.2;
+}
+.village-shelf-title:not(:first-child) {
+	margin-top: 10px;
+}
+.village-stock-hint {
+	padding: 10px 16px;
+	border-radius: 16px;
+	background: #f9f0ce;
+	color: var(--sun-ink);
+	font-size: 16px;
+	font-weight: 800;
+	text-align: center;
+}
+.village-building-row,
+.village-stock-row {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-height: 84px;
+	padding: 10px 14px;
+	border-radius: 22px;
+	background: var(--paper-lilac);
+	line-height: 1.2;
+}
+.village-building-row {
+	box-shadow: 0 4px 0 var(--lip);
+}
+.village-cost {
+	padding: 5px 12px;
+	border-radius: 999px;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 16px;
+	font-weight: 800;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.village-cost[data-affordable="true"] {
+	background: var(--leaf-lip);
+	color: #fff;
+}
+.village-build-reveal {
+	background: #302943db;
+	gap: 16px;
+	overflow-y: auto;
+}
+.village-build-reveal > .relative {
+	background: #fffcf5;
+	border: 2px solid #e3d7ec;
+	border-radius: 28px;
+	max-width: 100%;
+	flex-shrink: 0;
+}
+.village-build-reveal > .rounded-3xl {
+	background: #f7da9a;
+	color: #806033;
+	box-shadow: none;
+}
+@media (max-width: 480px) {
+	.village-sheet-scroll {
+		padding: 4px 14px 10px;
+	}
+	.village-sheet-header {
+		gap: 8px;
+	}
+	.village-stock-row,
+	.village-building-row {
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		gap: 10px;
+		padding: 8px 12px 8px 10px;
+	}
+	.village-stock-row > :first-child,
+	.village-building-row > :first-child {
+		width: 56px;
+	}
+	.village-building-preview {
+		height: 180px;
+	}
+}
+@media (max-width: 370px) {
+	.village-stock-row {
+		gap: 8px;
+		padding-inline: 6px 10px;
+		font-size: 16px;
+	}
+}

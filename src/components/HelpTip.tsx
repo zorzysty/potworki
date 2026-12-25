@@ -68,7 +68,7 @@ export function HelpTip({
 					e.stopPropagation()
 					setOpen((o) => !o)
 				}}
-				className="touch-manipulation flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-lg font-extrabold text-grape shadow ring-2 ring-grape/30 active:scale-90"
+				className="relative touch-manipulation flex h-8 w-8 items-center justify-center rounded-full bg-[var(--paper)] text-lg font-extrabold text-grape-dark shadow-[0_3px_0_var(--lip)] ring-2 ring-[var(--line)] before:absolute before:-inset-2 active:scale-90"
 			>
 				?
 			</button>

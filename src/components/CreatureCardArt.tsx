@@ -1,4 +1,6 @@
 // Small vector scenes keep the character sheet and its activities available offline.
+// Kolory siedliska przychodzą z `--h-*` (creature.css: rzadkość × dzień/noc);
+// domyślne wartości to łąka dla scen spoza karty (wyklucie).
 export function CreatureCardArt({
 	kind,
 }: {
@@ -12,25 +14,43 @@ export function CreatureCardArt({
 				preserveAspectRatio="xMidYMid slice"
 				aria-hidden="true"
 			>
-				<rect width="320" height="560" fill="#e5eee5" />
-				<circle cx="160" cy="240" r="112" fill="#fff8dc" />
+				<rect width="320" height="560" fill="var(--h-sky, #d1e5f0)" />
+				<circle cx="160" cy="240" r="112" fill="var(--h-sun, #fbf6de)" />
 				<circle
 					cx="160"
 					cy="240"
 					r="128"
 					fill="none"
-					stroke="#fffdf0"
+					stroke="var(--h-ring, #ffffff)"
 					strokeDasharray="2 10"
 					strokeWidth="2"
 				/>
-				<path d="M0 413Q76 330 154 390T320 378V560H0Z" fill="#bfd7cd" />
-				<path d="M0 472Q120 383 229 457T320 441V560H0Z" fill="#94bcae" />
-				<ellipse cx="160" cy="450" rx="103" ry="20" fill="#6a988955" />
-				<ellipse cx="160" cy="439" rx="103" ry="20" fill="#e4edce" />
-				<g fill="#6b9d8b">
+				<path
+					d="M0 413Q76 330 154 390T320 378V560H0Z"
+					fill="var(--h-far, #bbd8c2)"
+				/>
+				<path
+					d="M0 472Q120 383 229 457T320 441V560H0Z"
+					fill="var(--h-near, #8cb99c)"
+				/>
+				<ellipse
+					cx="160"
+					cy="450"
+					rx="103"
+					ry="20"
+					fill="var(--h-shade, #59816a55)"
+				/>
+				<ellipse
+					cx="160"
+					cy="439"
+					rx="103"
+					ry="20"
+					fill="var(--h-stage, #e2f1d2)"
+				/>
+				<g fill="var(--h-leaf, #669279)">
 					<path d="M28 466q-30-75-8-109 28 30 8 109Zm0 0q0-41 29-48 8 28-29 48Zm265 17q-24-60-5-83 22 30 5 83Zm0 0q-30-10-31-33 27-8 31 33Z" />
 				</g>
-				<g fill="#efd083">
+				<g fill="var(--h-spark, #f0d68e)">
 					<path d="m45 146 3 8 8 3-8 3-3 8-3-8-8-3 8-3Zm224 171 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" />
 					<circle cx="242" cy="115" r="3" />
 					<circle cx="60" cy="491" r="4" />
@@ -46,30 +66,48 @@ export function CreatureCardArt({
 				preserveAspectRatio="xMidYMid slice"
 				aria-hidden="true"
 			>
-				<rect width="440" height="280" fill="#e5eee5" />
-				<circle cx="220" cy="112" r="91" fill="#fff8dc" />
+				<rect width="440" height="280" fill="var(--h-sky, #d1e5f0)" />
+				<circle cx="220" cy="112" r="91" fill="var(--h-sun, #fbf6de)" />
 				<circle
 					cx="220"
 					cy="112"
 					r="108"
 					fill="none"
-					stroke="#fffdf0"
+					stroke="var(--h-ring, #ffffff)"
 					strokeDasharray="2 10"
 					strokeWidth="2"
 				/>
-				<path d="M0 204Q65 123 145 195T305 179T440 166V280H0Z" fill="#bfd7cd" />
-				<path d="M0 238Q94 177 189 225T440 211V280H0Z" fill="#94bcae" />
-				<ellipse cx="220" cy="236" rx="101" ry="18" fill="#6a988955" />
-				<ellipse cx="220" cy="226" rx="101" ry="18" fill="#e4edce" />
-				<g fill="#6b9d8b">
+				<path
+					d="M0 204Q65 123 145 195T305 179T440 166V280H0Z"
+					fill="var(--h-far, #bbd8c2)"
+				/>
+				<path
+					d="M0 238Q94 177 189 225T440 211V280H0Z"
+					fill="var(--h-near, #8cb99c)"
+				/>
+				<ellipse
+					cx="220"
+					cy="236"
+					rx="101"
+					ry="18"
+					fill="var(--h-shade, #59816a55)"
+				/>
+				<ellipse
+					cx="220"
+					cy="226"
+					rx="101"
+					ry="18"
+					fill="var(--h-stage, #e2f1d2)"
+				/>
+				<g fill="var(--h-leaf, #669279)">
 					<path d="M52 242q-26-64-4-95 24 29 4 95Zm0 0q-1-46 32-54 7 35-32 54Zm330 8q-29-56-6-88 26 31 6 88Zm-1-4q-30-4-31-31 30-8 31 31Z" />
 				</g>
-				<g fill="#fff4bf">
+				<g fill="var(--h-spark, #f0d68e)">
 					<path d="m81 82 3 8 8 3-8 3-3 8-3-8-8-3 8-3Zm260 35 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" />
 					<circle cx="322" cy="58" r="3" />
 					<circle cx="114" cy="144" r="2" />
 				</g>
-				<g fill="#f4d58b">
+				<g fill="var(--h-spark, #f0d68e)">
 					<circle cx="82" cy="240" r="4" />
 					<circle cx="351" cy="252" r="4" />
 					<circle cx="366" cy="239" r="3" />

@@ -1,4 +1,3 @@
-import confetti from "canvas-confetti"
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -8,6 +7,7 @@ import {
 } from "react"
 import { STAGES } from "../game/facts"
 import { REGIONS } from "../monsters/world"
+import { confetti } from "./confetti"
 import { useScrollLock } from "./useScrollLock"
 
 export const CRYSTALS = 8
@@ -290,7 +290,7 @@ export function GateReveal({
 		<button
 			type="button"
 			onClick={onDone}
-			className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-slate-900/70 p-6 backdrop-blur-sm"
+			className="splash fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 p-6"
 		>
 			<div className="text-2xl font-extrabold text-white/90">
 				{revealed ? "Nowa kraina!" : "Brama się otwiera…"}

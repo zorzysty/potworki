@@ -10,9 +10,10 @@ interface Props {
 
 const STYLES = {
 	primary:
-		"bg-gradient-to-b from-grape to-grape-dark text-white shadow-lg shadow-grape/40 border-b-4 border-grape-dark",
-	secondary: "bg-white text-grape-dark shadow-md border-b-4 border-violet-200",
-	ghost: "bg-white/50 text-grape-dark",
+		"bg-(image:--grape-fill) text-white shadow-[0_6px_0_var(--grape-lip)] active:shadow-[0_1px_0_var(--grape-lip)]",
+	secondary:
+		"bg-[var(--paper)] text-[var(--ink)] shadow-[0_6px_0_var(--lip)] active:shadow-[0_1px_0_var(--lip)]",
+	ghost: "bg-white/60 text-[var(--ink)]",
 }
 
 // Aktywacja na `click` (jeden, kanoniczny event). Wrażenie natychmiastowości daje CSS
@@ -30,7 +31,7 @@ export function BigButton({
 			type="button"
 			disabled={disabled}
 			onClick={onClick}
-			className={`touch-manipulation select-none rounded-3xl px-7 py-4 text-2xl font-extrabold transition-transform active:scale-95 disabled:opacity-40 ${STYLES[variant]} ${className}`}
+			className={`touch-manipulation select-none rounded-3xl px-7 py-4 text-2xl font-extrabold transition-transform duration-75 active:translate-y-[5px] disabled:opacity-40 ${STYLES[variant]} ${className}`}
 		>
 			{children}
 		</button>

@@ -1,0 +1,531 @@
+/* Home: scena z przyjacielem, wybór zabawy i „Graj!", pod spodem cztery krainy gry. */
+.app-home {
+	position: relative;
+	isolation: isolate;
+	background: #f6f3ec;
+}
+/* gradient na osobnej warstwie wielkości okna (jak .app-catalog) — nie rozciąga się z treścią */
+.app-home::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background:
+		radial-gradient(ellipse at 12% 5%, #ddd8f5, transparent 50%),
+		radial-gradient(ellipse at 90% 85%, #dcefe6, transparent 50%), #f6f3ec;
+	pointer-events: none;
+	will-change: transform;
+}
+.app-home > div:first-child {
+	max-width: 1000px;
+}
+.home-screen {
+	--hero-monster: 164px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	max-width: 500px;
+	margin: auto;
+	padding: 10px 16px 16px;
+	color: var(--ink);
+}
+.home-screen > .max-w-xs,
+.home-play > .max-w-xs,
+.home-nav > .max-w-xs {
+	max-width: none;
+	min-width: 0;
+}
+.home-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+/* logo-naklejka: jasne litery, fioletowy obrys i krawędź — same cienie tekstu */
+.home-logo {
+	padding-left: 4px;
+	font-size: 44px;
+	line-height: 1;
+	font-weight: 800;
+	letter-spacing: 0;
+	color: #fff;
+	text-shadow:
+		3px 0 0 var(--grape-lip),
+		-3px 0 0 var(--grape-lip),
+		0 3px 0 var(--grape-lip),
+		0 -3px 0 var(--grape-lip),
+		2px 2px 0 var(--grape-lip),
+		-2px 2px 0 var(--grape-lip),
+		2px -2px 0 var(--grape-lip),
+		-2px -2px 0 var(--grape-lip),
+		2px 5px 0 var(--grape-lip),
+		-2px 5px 0 var(--grape-lip),
+		0 7px 0 var(--grape-lip);
+}
+
+/* ---------- hero ---------- */
+.home-hero {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	min-height: 204px;
+	padding-bottom: 10px;
+	border-radius: var(--radius-card);
+	background: #413575;
+	box-shadow: 0 6px 0 #ddd6ec;
+}
+.home-landscape {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: inherit;
+}
+.home-hero-bg {
+	z-index: -1;
+	border-radius: inherit;
+}
+.home-hero-monsters {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 16px;
+	margin-bottom: 14px;
+}
+/* wymarzony wisi wyżej, żeby podpis nie wpadał na imię bohatera */
+.home-hero-monsters > .relative:not(button) {
+	margin-bottom: 22px;
+}
+/* rozmiar bohatera z CSS, żeby scena rosła z ekranem; kapelusz i aura liczą się w % sceny */
+.home-hero-monsters .monster-bob {
+	width: var(--hero-monster);
+	height: var(--hero-monster);
+}
+.home-hero-name {
+	position: relative;
+	margin-top: -22px;
+	border-radius: 999px;
+	background: var(--paper);
+	padding: 0 18px;
+	font-size: 19px;
+	line-height: 30px;
+	font-weight: 800;
+	box-shadow: 0 3px 0 #00000038;
+}
+.home-pick-friend {
+	position: relative;
+	min-height: 44px;
+	margin: 4px 0 -36px;
+	border-radius: 999px;
+	background: var(--paper-lilac);
+	padding: 0 18px;
+	font-size: 15px;
+	font-weight: 800;
+	box-shadow: 0 4px 0 #2c2950;
+}
+/* pigułka niska, pole dotyku pełne 64 px */
+.home-pick-friend::before {
+	content: "";
+	position: absolute;
+	inset: -13px 0 -7px;
+}
+.home-hero:has(.home-pick-friend) {
+	margin-bottom: 26px;
+}
+.home-pick-friend:active {
+	transform: translateY(3px);
+	box-shadow: 0 1px 0 #2c2950;
+}
+.home-champion {
+	position: absolute;
+	z-index: 1;
+	top: -12px;
+	border-radius: 999px;
+	background: var(--sun-fill);
+	padding: 0 18px;
+	font-size: 18px;
+	line-height: 34px;
+	font-weight: 800;
+	white-space: nowrap;
+	color: var(--sun-ink);
+	box-shadow: 0 4px 0 var(--sun-lip);
+}
+
+/* ---------- wybór zabawy ---------- */
+.home-play {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 12px;
+	padding: 12px 12px 18px;
+	border-radius: var(--radius-card);
+	background: var(--paper);
+	box-shadow: 0 6px 0 var(--lip);
+}
+.home-modes,
+.home-mode-row {
+	display: grid;
+	gap: 8px;
+}
+.home-mode-row {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home-mode {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	min-height: 70px;
+	border: 3px solid transparent;
+	border-radius: var(--radius-control);
+	background: var(--paper-lilac);
+	font-size: 14px;
+	line-height: 1.2;
+	font-weight: 800;
+}
+/* wybór = obrys i jasne tło; pełny fiolet zostaje wyłącznie dla „Graj!" */
+.home-mode[aria-pressed="true"] {
+	border-color: #8578bb;
+	background: #fff;
+	box-shadow: 0 4px 0 #8578bb;
+}
+.home-mode:active {
+	transform: translateY(2px);
+}
+.home-mode-symbol {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 32px;
+	border-radius: 12px;
+	background: var(--mode);
+	color: #fff;
+	font-size: 26px;
+	line-height: 1;
+}
+.home-mode-symbol[data-mode="mult"] {
+	--mode: #b86d81;
+}
+.home-mode-symbol[data-mode="div"] {
+	--mode: #5c85aa;
+}
+.home-mode-symbol[data-mode="gap"] {
+	--mode: #b57b5e;
+}
+.home-mode-symbol[data-mode="pairs"] {
+	--mode: #598682;
+}
+.home-mode-symbol[data-mode="feed"] {
+	--mode: #9d679e;
+}
+.home-mode-symbol[data-mode="memory"] {
+	--mode: #5e6fa6;
+}
+.home-mode-locked {
+	border: 2px dashed #b4aacb;
+	background: transparent;
+	padding-block: 5px;
+}
+.home-mode-lock {
+	border-radius: 999px;
+	background: var(--paper-lilac);
+	padding: 0 6px;
+	font-size: 12px;
+	line-height: 18px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.home-start {
+	min-height: 72px;
+	padding-block: 8px;
+	border-radius: 24px;
+	font-size: 38px;
+	line-height: 1.2;
+	text-shadow: 0 3px 0 #383465;
+	box-shadow:
+		0 7px 0 var(--grape-lip),
+		inset 0 3px 0 #ffffff4d;
+}
+.home-start:active {
+	box-shadow: 0 2px 0 var(--grape-lip);
+}
+
+/* ---------- karty między „Graj!" a kaflami ---------- */
+.home-card {
+	min-height: 64px;
+	border-radius: 24px;
+	background: var(--paper);
+	box-shadow: 0 5px 0 var(--lip);
+}
+.home-card:active {
+	transform: translateY(4px);
+	box-shadow: 0 1px 0 var(--lip);
+}
+.home-hatch {
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	box-shadow: 0 5px 0 var(--sun-lip);
+}
+.home-hatch:active {
+	box-shadow: 0 1px 0 var(--sun-lip);
+}
+.home-bar {
+	flex: 1;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #3f2d7826;
+}
+
+/* ---------- kafle krain ---------- */
+.home-nav {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 12px;
+}
+.home-destination {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	overflow: hidden;
+	height: 100%;
+	min-height: 118px;
+	padding: 9px 8px 8px;
+	border-radius: 24px;
+	background: var(--tile);
+	font-size: 16px;
+	line-height: 1.2;
+	color: var(--tile-ink);
+	box-shadow: 0 5px 0 var(--tile-lip);
+}
+.home-destination:active {
+	box-shadow: 0 1px 0 var(--tile-lip);
+}
+.home-destination-collection {
+	--tile: linear-gradient(180deg, #f3edff, #ddd2f0);
+	--tile-lip: #cbbde2;
+	--tile-ink: #514078;
+}
+.home-destination-village {
+	--tile: linear-gradient(180deg, #eef7f4, #d3e8e4);
+	--tile-lip: #b4d3c1;
+	--tile-ink: #396c58;
+}
+.home-destination-map {
+	--tile: linear-gradient(180deg, #eef4fa, #cbdeec);
+	--tile-lip: #b1c8d9;
+	--tile-ink: #44637a;
+}
+.home-destination-achievements {
+	--tile: linear-gradient(180deg, #fff4dc, #f7e0ae);
+	--tile-lip: #e2c88f;
+	--tile-ink: var(--sun-ink);
+}
+.home-nav-art {
+	position: absolute;
+	inset: auto 0 0;
+	width: 100%;
+	height: 74%;
+	overflow: visible;
+}
+.home-destination-label {
+	position: relative;
+}
+/* listwa przy dolnej krawędzi kafla: karty wystają zza niej, a nie są przecięte */
+.home-destination .home-egg-status {
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: auto;
+	background: var(--paper);
+	padding: 5px 12px;
+}
+@media (min-width: 760px) {
+	.home-destination-collection .home-nav-art {
+		bottom: 14px;
+	}
+}
+.home-badge {
+	position: absolute;
+	z-index: 1;
+	right: -5px;
+	top: -18px;
+	border-radius: 999px;
+	background: var(--sun-fill);
+	padding: 0 10px;
+	font-size: 13px;
+	line-height: 24px;
+	font-weight: 800;
+	white-space: nowrap;
+	color: var(--sun-ink);
+	box-shadow: 0 3px 0 var(--sun-lip);
+	pointer-events: none;
+}
+/* zieleń = „stać cię" (kontrakt Wioski) */
+.home-badge-build {
+	background: var(--leaf-lip);
+	color: #fff;
+	box-shadow: 0 3px 0 #2c4437;
+}
+
+/* ---------- tabliczki ---------- */
+.home-tables {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding-top: 4px;
+}
+.home-table {
+	flex: 1;
+	max-width: 52px;
+	border-radius: 10px;
+	background: var(--paper);
+	font-size: 15px;
+	line-height: 32px;
+	font-weight: 800;
+	text-align: center;
+	box-shadow: 0 3px 0 var(--lip);
+}
+.home-table[data-locked="true"] {
+	background: #ffffff70;
+	box-shadow: none;
+}
+button:focus-visible {
+	outline: 3px solid #39306b;
+	outline-offset: 4px;
+}
+@media (hover: hover) {
+	.home-destination:hover:not(:active),
+	.home-start:hover:not(:active) {
+		transform: translateY(-3px);
+	}
+	.home-mode:hover:not([aria-pressed="true"], .home-mode-locked) {
+		border-color: #c4badb;
+	}
+}
+@media (max-width: 370px) {
+	.home-screen {
+		padding-inline: 12px;
+	}
+	.home-play {
+		padding-inline: 8px;
+	}
+	.home-mode {
+		font-size: 13px;
+	}
+	.home-destination {
+		font-size: 15px;
+	}
+	.home-tables {
+		gap: 3px;
+	}
+	.home-table {
+		font-size: 14px;
+	}
+}
+@media (min-width: 760px) {
+	.home-screen {
+		--hero-monster: clamp(170px, 26vh, 270px);
+		grid-template-columns: 1fr 1fr;
+		gap: 24px;
+		max-width: none;
+		padding: 24px 32px;
+	}
+	.home-screen > * {
+		grid-column: 1 / -1;
+	}
+	.home-screen > .home-hero {
+		grid-column: 1;
+		min-height: clamp(260px, 36vh, 420px);
+	}
+	.home-screen > .home-play {
+		grid-column: 2;
+		gap: 18px;
+		padding: 20px 20px 26px;
+	}
+	.home-logo {
+		font-size: 54px;
+	}
+	/* karta zabawy jest tak wysoka jak hero — tryby wypełniają ją zamiast pustki */
+	.home-play > div {
+		flex: 1;
+	}
+	.home-modes {
+		grid-auto-rows: 1fr;
+		height: 100%;
+	}
+	.home-destination-collection > .home-destination-label {
+		padding-inline: 20px;
+	}
+	.home-start {
+		min-height: 88px;
+		font-size: 44px;
+	}
+	.home-nav {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 16px;
+	}
+	.home-destination {
+		min-height: 164px;
+		padding: 14px 10px 12px;
+		font-size: 18px;
+	}
+	.home-tables {
+		gap: 8px;
+	}
+}
+@media (min-width: 1000px) {
+	.home-mode {
+		font-size: 16px;
+	}
+}
+/* tablet pionowo: scena i kafle rosną zamiast zostawiać pusty dół */
+@media (min-width: 760px) and (min-height: 1000px) {
+	.home-screen {
+		--hero-monster: 290px;
+	}
+	.home-screen > .home-hero {
+		min-height: 440px;
+	}
+	.home-nav {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.home-destination {
+		min-height: 210px;
+		font-size: 22px;
+	}
+	.home-mode {
+		gap: 8px;
+	}
+	.home-mode-symbol {
+		width: 52px;
+		height: 46px;
+		font-size: 36px;
+	}
+}
+/* telefon w poziomie: „Graj!" ma zostać nad zgięciem */
+@media (min-width: 760px) and (max-height: 500px) {
+	.home-screen {
+		--hero-monster: 190px;
+		gap: 16px;
+		padding: 10px 24px 20px;
+	}
+	.home-logo {
+		font-size: 44px;
+	}
+	.home-screen > .home-play {
+		gap: 12px;
+		padding: 12px 12px 18px;
+	}
+	.home-start {
+		min-height: 72px;
+		font-size: 38px;
+	}
+}

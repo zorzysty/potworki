@@ -24,9 +24,6 @@ export interface Region {
 	blurb: string
 	color: string // klasy Tailwind na plakietkę nazwy (literały — skanowane przez JIT)
 	guardianId: number // common|rare, !isDivisionOnly, regionOf(id)===stage, unikalny
-	// akcent tekstu na wyspie-krainie (MapScreen) — literał Tailwind (JIT skanuje ten plik);
-	// sceneria wyspy to wektor per etap w components/MapArt
-	scenery: { accent: string }
 }
 
 // Indeks regionu po id potworka (= stage). Deterministyczny, nieperystowany —
@@ -47,7 +44,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Tu zaczyna się Twoja przygoda — dom pierwszych potworków.",
 		color: "bg-violet-100 text-violet-600",
 		guardianId: 0,
-		scenery: { accent: "text-emerald-700" },
 	},
 	{
 		kind: "region",
@@ -59,7 +55,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Piramida o trzech ścianach, gdzie wszystko układa się trójkami.",
 		color: "bg-orange-100 text-orange-600",
 		guardianId: 29,
-		scenery: { accent: "text-orange-700" },
 	},
 	{
 		kind: "region",
@@ -71,7 +66,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Łąki pełne koniczyn, gdzie wszystko rośnie czwórkami.",
 		color: "bg-sky-100 text-sky-600",
 		guardianId: 30,
-		scenery: { accent: "text-green-700" },
 	},
 	{
 		kind: "region",
@@ -83,7 +77,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Sześciokątne plastry brzęczące od pracowitych potworków.",
 		color: "bg-amber-100 text-amber-600",
 		guardianId: 24,
-		scenery: { accent: "text-amber-700" },
 	},
 	{
 		kind: "region",
@@ -95,7 +88,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Przystań pod dziewięcioma gwiazdami, skąd widać cały świat.",
 		color: "bg-indigo-100 text-indigo-600",
 		guardianId: 25,
-		scenery: { accent: "text-indigo-700" },
 	},
 	{
 		kind: "region",
@@ -107,7 +99,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Most z siedmiu barw tęczy, lśniący po każdym deszczu.",
 		color: "bg-pink-100 text-pink-600",
 		guardianId: 26,
-		scenery: { accent: "text-pink-700" },
 	},
 	{
 		kind: "region",
@@ -119,7 +110,6 @@ export const REGIONS: readonly Region[] = [
 		blurb: "Niekończąca się spirala ósemek, która kręci się bez końca.",
 		color: "bg-fuchsia-100 text-fuchsia-600",
 		guardianId: 27,
-		scenery: { accent: "text-fuchsia-700" },
 	},
 ]
 

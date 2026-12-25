@@ -12,6 +12,7 @@ import { CardModal } from "../components/CardModal"
 import { CatalogHeader } from "../components/CatalogHeader"
 import { HelpTip } from "../components/HelpTip"
 import { HomeArt } from "../components/HomeArt"
+import { usePaintInIdle } from "../components/idle"
 import { iskierkiWord } from "../components/SparkWallet"
 import { useScrollLock } from "../components/useScrollLock"
 import { useGame } from "../store/store"
@@ -40,6 +41,8 @@ export function AchievementsScreen() {
 	>("all")
 	const [confirmReset, setConfirmReset] = useState(false)
 	const counterRef = useRef<HTMLSpanElement>(null)
+	const gridRef = useRef<HTMLDivElement>(null)
+	usePaintInIdle(gridRef, filter)
 	const [flight, setFlight] = useState<Flight | null>(null)
 	const [target, setTarget] = useState<{ x: number; y: number } | null>(null)
 	const [arrived, setArrived] = useState(0)
@@ -232,6 +235,7 @@ export function AchievementsScreen() {
 						key={id}
 						className="catalog-filter"
 						aria-pressed={filter === id}
+						data-reward={id === "claimable" && count > 0}
 						onClick={() => setFilter(id)}
 					>
 						{label}
@@ -240,7 +244,7 @@ export function AchievementsScreen() {
 				))}
 			</div>
 
-			<div className="achievements-grid">
+			<div ref={gridRef} className="achievements-grid">
 				{visibleRows.map((row) => (
 					<AchievementCard
 						key={row.def.id}
@@ -272,7 +276,7 @@ export function AchievementsScreen() {
 			<button
 				type="button"
 				onClick={() => setConfirmReset(true)}
-				className="achievements-reset mx-auto mb-2 touch-manipulation rounded-full border-2 border-red-300 bg-white/70 px-6 py-3 text-base font-extrabold text-red-500 shadow-sm transition-transform active:scale-95"
+				className="achievements-reset mx-auto mb-2 min-h-16 touch-manipulation px-6 text-base font-extrabold text-red-700 active:scale-95"
 			>
 				Zacznij od nowa
 			</button>
@@ -309,11 +313,11 @@ export function AchievementsScreen() {
 								<svg viewBox="0 0 32 32">
 									<path
 										d="M16 1 20 11 31 16 20 20 16 31 12 20 1 16 12 11Z"
-										fill="#ffd569"
-										stroke="#fff6ce"
+										fill="#f1d89a"
+										stroke="#fbf6dd"
 										strokeWidth="2"
 									/>
-									<path d="m16 8 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fffbea" />
+									<path d="m16 8 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fdfbf0" />
 								</svg>
 							</span>
 						)
@@ -360,34 +364,33 @@ function AchievementCard({
 				aria-hidden="true"
 			>
 				{def.icon}
-				<span className="achievement-seal">
-					{claimable ? "✦" : unlocked ? "✓" : "·"}
-				</span>
+				{(claimable || unlocked) && (
+					<span className="achievement-seal">{claimable ? "✦" : "✓"}</span>
+				)}
 			</span>
+			<span className={`achievement-tier ${tier.accent}`}>{tier.label}</span>
 			<span className="achievement-card-copy">
-				<span className={`achievement-tier ${tier.accent}`}>{tier.label}</span>
 				<span className="achievement-title">{def.title}</span>
 				<span className="achievement-description">{def.description}</span>
 			</span>
+			<span className={`achievement-reward ${tier.badge}`}>
+				✨ {REWARD_BY_DIFFICULTY[def.difficulty]}
+			</span>
 			<span className="achievement-card-progress">
-				<span className="achievement-progress-label">
+				{/* „Zdobyte ✓" stoi obok w tym samym wierszu */}
+				{!(unlocked && !claimable) && (
 					<span>{unlocked ? "Zdobyte" : "Postęp"}</span>
-					<span>
-						{Math.min(progress.current, progress.target)}/{progress.target}
-					</span>
-				</span>
+				)}
 				<span className="achievement-progress-track" aria-hidden="true">
 					<span
 						className={`bg-gradient-to-r ${tier.bar}`}
 						style={{ width: `${progress.ratio * 100}%` }}
 					/>
 				</span>
-			</span>
-			<span className="achievement-card-footer">
-				<span className={`achievement-reward ${tier.badge}`}>
-					✨ {REWARD_BY_DIFFICULTY[def.difficulty]}
+				<span className="tabular-nums">
+					{Math.min(progress.current, progress.target)}/{progress.target}
 				</span>
-				<span>
+				<span className="achievement-action">
 					{claimable ? "Odbierz →" : unlocked ? "Zdobyte ✓" : "Zobacz →"}
 				</span>
 			</span>
@@ -408,14 +411,14 @@ function ResetModal({
 	useScrollLock()
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-5 backdrop-blur-sm"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-[#1f1147]/75 p-5"
 			onClick={onCancel}
 		>
 			<div
-				className="anim-pop flex w-full max-w-sm flex-col gap-4 rounded-[2rem] border-4 border-red-300 bg-white p-6 text-center shadow-2xl"
+				className="anim-pop scrollbar-none flex max-h-[calc(var(--app-vh)-2.5rem)] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-[2rem] border-4 border-red-300 bg-white px-6 pt-4 pb-2 text-center shadow-2xl"
 				onClick={(e) => e.stopPropagation()}
 			>
-				<div className="text-6xl">⚠️</div>
+				<div className="text-4xl leading-none">⚠️</div>
 				<div className="text-2xl font-extrabold leading-tight text-slate-700">
 					Zacznij od nowa?
 				</div>
@@ -426,14 +429,14 @@ function ResetModal({
 				<button
 					type="button"
 					onClick={onConfirm}
-					className="touch-manipulation rounded-2xl bg-red-500 px-6 py-4 text-xl font-extrabold text-white shadow active:scale-95"
+					className="touch-manipulation min-h-16 shrink-0 rounded-2xl bg-red-600 px-6 py-3 text-xl font-extrabold text-white shadow active:scale-95"
 				>
 					Tak, kasuj wszystko
 				</button>
 				<button
 					type="button"
 					onClick={onCancel}
-					className="touch-manipulation text-lg font-extrabold text-slate-500 active:scale-95"
+					className="min-h-16 shrink-0 touch-manipulation text-lg font-extrabold text-[var(--ink-soft)] active:scale-95"
 				>
 					Nie, zostaw
 				</button>
@@ -499,8 +502,8 @@ function AchievementModal({
 						</g>
 						<path
 							d="m124 123-9 51 23-10 14 14 9-51m-2 0 9 51 14-14 23 10-9-51"
-							fill="#c49a59"
-							stroke="#ffe3a3"
+							fill="#b79e78"
+							stroke="#f5e4be"
 							strokeWidth="2"
 						/>
 					</svg>

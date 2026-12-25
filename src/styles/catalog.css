@@ -1,0 +1,835 @@
+/* Shared catalog screens: responsive shell, progress summary, and filters. */
+.app-catalog {
+	position: relative;
+	isolation: isolate;
+	overflow-x: clip;
+	background: #f6f3ec;
+}
+/* gradient na osobnej warstwie wielkości okna: kafle Kolekcji
+   (content-visibility) zmieniają wysokość dokumentu w trakcie scrolla, a tło
+   liczone od tej wysokości przemalowywało wtedy cały ekran z potworkami.
+   Górne 100 px jest jednolite: w ten kolor wtapia się nagłówek. */
+.app-catalog::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background:
+		linear-gradient(180deg, #f5efdf 100px, transparent 60%),
+		radial-gradient(ellipse at 95% 65%, #e6def4, transparent 60%);
+	pointer-events: none;
+	will-change: transform;
+}
+.app-catalog > div:first-child {
+	max-width: 1120px;
+}
+.catalog-screen {
+	--catalog-gutter: clamp(16px, 3vw, 32px);
+	min-height: var(--app-vh);
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	padding: var(--catalog-gutter);
+	color: var(--ink);
+}
+/* Portfel ma być widoczny także przy odbiorze nagrody z głębi listy. */
+.catalog-header {
+	position: sticky;
+	top: env(safe-area-inset-top, 0px);
+	z-index: 30;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-inline: calc(-1 * var(--catalog-gutter));
+	margin-top: calc(-1 * var(--catalog-gutter));
+	padding: 12px var(--catalog-gutter);
+}
+/* Welon na szerokość okna w kolorze góry tła: karty znikają pod nim miękko.
+   Kryjący, bez backdrop-filter — rozmycie liczyło się w każdej klatce scrolla. */
+.catalog-header::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	top: calc(-1 * env(safe-area-inset-top, 0px));
+	bottom: -14px;
+	left: calc((100% - 100vw) / 2);
+	width: 100vw;
+	pointer-events: none;
+	background: linear-gradient(
+		180deg,
+		#f5efdf calc(100% - 16px),
+		#f5efdf00 100%
+	);
+}
+.catalog-header h1 {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: clamp(24px, 4vw, 36px);
+	font-weight: 800;
+	line-height: 1.1;
+}
+.catalog-wallet {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 8px;
+	min-height: 52px;
+	padding: 8px 16px;
+	border-radius: 999px;
+	background: var(--paper);
+	color: var(--sun-ink);
+	font-size: 20px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	box-shadow:
+		0 4px 0 #d7bc8d,
+		inset 0 0 0 2px #f2daa3;
+}
+.catalog-wallet > span {
+	display: block;
+}
+.catalog-wallet[data-collecting="true"] {
+	background: #f9f0ce;
+}
+.catalog-wallet-icon {
+	position: relative;
+	width: 26px;
+	height: 28px;
+}
+.catalog-wallet-icon > span {
+	display: block;
+}
+.catalog-wallet-value {
+	text-align: right;
+}
+.catalog-wallet-value > span {
+	display: inline-block;
+}
+.catalog-wallet-gain {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 8px;
+	padding: 2px 10px;
+	border-radius: 12px;
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	font-size: 16px;
+	line-height: 1.3;
+	box-shadow: 0 2px 0 var(--sun-lip);
+}
+
+/* Wioska: pasek budowniczego w tych samych pigułkach co portfel. */
+.village-bar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.village-goal {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 8px;
+	min-height: 64px;
+	padding: 12px 18px;
+	border-radius: var(--radius-control);
+	background: var(--paper);
+	box-shadow: 0 4px 0 var(--lip);
+	text-align: left;
+}
+/* stać cię! — pasek celu zamienia się w zaproszenie do budowy */
+.village-goal-ready {
+	justify-content: space-between;
+	background: #ebf5e7;
+	box-shadow: 0 4px 0 #b3ceb5;
+}
+.village-goal-cta {
+	flex-shrink: 0;
+	padding: 6px 14px;
+	border-radius: 999px;
+	background: var(--leaf-lip);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 800;
+}
+.village-goal-done {
+	justify-content: center;
+	background: #f9f0ce;
+	box-shadow: 0 4px 0 #d7bc8d;
+	color: var(--sun-ink);
+	font-size: 16px;
+	font-weight: 800;
+}
+/* Wioska mieści się na ekranie — sticky nagłówek z welonem i miejscem na jego
+   miękką krawędź to pusty pas nad sceną; tu nagłówek jest statyczny. */
+.village-screen {
+	gap: 12px;
+}
+.village-screen .catalog-header {
+	position: static;
+	padding-bottom: 0;
+}
+.village-screen .catalog-header::before {
+	content: none;
+}
+
+.catalog-hero {
+	display: flex;
+	align-items: center;
+	gap: clamp(16px, 4vw, 40px);
+	padding: 22px clamp(20px, 4vw, 40px);
+	border-radius: var(--radius-card);
+	background:
+		radial-gradient(circle at 15% 40%, #8470b7, transparent 45%),
+		linear-gradient(120deg, #64518f, #423467);
+	box-shadow:
+		0 6px 0 #ddd6e8,
+		inset 0 2px 0 #ffffff33;
+	color: #fff;
+}
+.catalog-art {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: clamp(92px, 13vw, 140px);
+	aspect-ratio: 1;
+	overflow: hidden;
+	border-radius: 50%;
+	box-shadow: 0 0 0 4px #ffffff40;
+}
+/* scena kafla nawigacji z Home (slice, detal pośrodku) przycięta w krążek */
+.catalog-art svg,
+.catalog-empty svg {
+	position: static;
+	width: 100%;
+	height: 100%;
+}
+/* wachlarz kart jest szerszy niż krążek: mniejszy kadr, żeby nie ciąć boków */
+.collection-overview .catalog-art svg {
+	place-self: end center;
+	width: 165%;
+	max-width: none;
+	height: 83%;
+}
+.catalog-summary {
+	flex: 1;
+	min-width: 0;
+}
+.catalog-summary-heading {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+.catalog-summary h2 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 10px;
+	font-size: 18px;
+	font-weight: 700;
+}
+.catalog-summary strong {
+	font-weight: 800;
+}
+.catalog-summary h2 strong {
+	font-size: clamp(36px, 5vw, 52px);
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+.catalog-summary h2 strong span {
+	font-size: 22px;
+	color: #dccbff;
+}
+.catalog-summary p {
+	margin-top: 8px;
+	color: #eee9f5;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+.catalog-summary p strong {
+	margin-left: 6px;
+	color: #f3dea0;
+}
+.catalog-total-progress {
+	display: block;
+	appearance: none;
+	width: 100%;
+	height: 14px;
+	margin-top: 8px;
+	overflow: hidden;
+	border: 0;
+	border-radius: 20px;
+	background: #292549;
+}
+.catalog-total-progress::-webkit-progress-bar {
+	background: #292549;
+	border-radius: 20px;
+}
+.catalog-total-progress::-webkit-progress-value {
+	background: var(--sun-fill);
+	border-radius: 20px;
+}
+.catalog-total-progress::-moz-progress-bar {
+	background: var(--sun-fill);
+	border-radius: 20px;
+}
+
+/* Filtry: jeden przełącznik z segmentami o szerokości etykiety. */
+.catalog-filters {
+	display: flex;
+	gap: 4px;
+	padding: 5px;
+	border-radius: 24px;
+	background: var(--paper);
+	box-shadow: 0 4px 0 var(--lip);
+}
+.catalog-filter {
+	display: flex;
+	flex: 1 1 auto;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	min-height: 64px;
+	padding: 8px 14px;
+	border-radius: 19px;
+	color: var(--ink);
+	font-size: 17px;
+	font-weight: 800;
+	line-height: 1.15;
+	white-space: nowrap;
+	touch-action: manipulation;
+	transition: transform 0.15s;
+}
+.catalog-filter span {
+	min-width: 32px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--paper-lilac);
+	color: var(--ink-soft);
+	font-size: 14px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.catalog-filter[data-reward="true"] span {
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+}
+.catalog-filter[aria-pressed="true"] {
+	background: var(--grape-fill);
+	color: #fff;
+	box-shadow: 0 3px 0 var(--grape-lip);
+}
+.catalog-filter[aria-pressed="true"]:not([data-reward="true"]) span {
+	background: #ffffff20;
+	color: #fff;
+}
+.catalog-filter:active {
+	transform: scale(0.96);
+}
+
+/* Osiągnięcia: zwarte wiersze — medalion, treść z postępem, nagroda. */
+.achievements-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+	gap: 12px;
+}
+.achievement-card {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr) auto;
+	grid-template-rows: 1fr auto;
+	align-items: center;
+	column-gap: 10px;
+	row-gap: 4px;
+	min-width: 0;
+	padding: 10px 14px 10px 8px;
+	border-radius: 24px;
+	background: var(--paper);
+	box-shadow: 0 4px 0 var(--lip);
+	text-align: left;
+	touch-action: manipulation;
+	transition: transform 0.15s;
+	/* 68 kart: poza ekranem bez layoutu i malowania (cień własny nie jest cięty) */
+	content-visibility: auto;
+	contain-intrinsic-size: auto 118px;
+}
+.achievement-card[data-state="ready"] {
+	background: linear-gradient(120deg, #fefdf5, #f7eabb);
+	box-shadow:
+		0 4px 0 var(--sun-lip),
+		inset 0 0 0 3px #f1cb7e;
+}
+.achievement-medallion {
+	position: relative;
+	justify-self: center;
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	font-size: 30px;
+	line-height: 1;
+	box-shadow:
+		0 3px 0 #3f2d7833,
+		inset 0 0 0 3px #ffffff8c;
+}
+/* niezdobyte: ikona w pełnym kolorze na spokojnym krążku (zajawka, nie szarość) */
+.achievement-card[data-state="locked"] .achievement-medallion {
+	background: #e0daec;
+}
+.achievement-seal {
+	position: absolute;
+	right: -5px;
+	bottom: -4px;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border: 3px solid var(--paper);
+	border-radius: 50%;
+	background: var(--leaf-lip);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 800;
+}
+.achievement-card[data-state="ready"] .achievement-seal {
+	background: #ecc67d;
+	color: var(--sun-ink);
+}
+.achievement-tier {
+	grid-column: 1;
+	grid-row: 2;
+	text-align: center;
+	font-size: 13px;
+	font-weight: 800;
+	line-height: 1.2;
+}
+.achievement-card-copy {
+	grid-column: 2;
+	grid-row: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.achievement-title {
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+.achievement-description {
+	color: var(--ink-soft);
+	font-size: 14px;
+	line-height: 1.25;
+	font-weight: 600;
+}
+.achievement-reward {
+	flex-shrink: 0;
+	align-self: start;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 15px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+.achievement-card-progress {
+	grid-column: 2 / -1;
+	grid-row: 2;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ink-soft);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+.achievement-progress-track {
+	flex: 1;
+	min-width: 24px;
+	height: 10px;
+	overflow: hidden;
+	border-radius: 20px;
+	background: #e0daec;
+}
+.achievement-progress-track > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+}
+.achievement-action {
+	color: var(--ink);
+	font-weight: 800;
+}
+.achievement-card[data-state="earned"] .achievement-action {
+	color: var(--leaf-lip);
+}
+.achievement-card[data-state="ready"] .achievement-action {
+	padding: 7px 14px;
+	margin-block: 2px 3px;
+	border-radius: 14px;
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	font-size: 16px;
+	box-shadow: 0 3px 0 var(--sun-lip);
+}
+.achievement-card:active {
+	transform: translateY(3px);
+}
+.catalog-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding: 32px;
+	border-radius: var(--radius-card);
+	background: var(--paper);
+	box-shadow: 0 4px 0 var(--lip);
+	text-align: center;
+	font-size: 18px;
+	font-weight: 700;
+}
+.catalog-empty svg {
+	width: 120px;
+	height: 120px;
+	border-radius: 50%;
+}
+.catalog-empty-button {
+	min-height: 64px;
+	padding: 12px 32px;
+	border-radius: var(--radius-control);
+	background: var(--grape-fill);
+	color: #fff;
+	font-size: 18px;
+	font-weight: 800;
+	box-shadow: 0 5px 0 var(--grape-lip);
+}
+.catalog-empty-button:active {
+	transform: translateY(4px);
+	box-shadow: 0 1px 0 var(--grape-lip);
+}
+.achievements-reset {
+	margin-top: auto;
+}
+.catalog-screen button:focus-visible {
+	outline: 3px solid var(--color-grape-dark);
+	outline-offset: 3px;
+}
+@media (hover: hover) {
+	.achievement-card:hover {
+		transform: translateY(-2px);
+	}
+}
+@media (max-width: 599px) {
+	.catalog-screen {
+		gap: 16px;
+	}
+	.catalog-header {
+		gap: 12px;
+	}
+	.catalog-header h1 {
+		font-size: clamp(18px, 6vw, 28px);
+	}
+	.catalog-wallet {
+		padding-inline: 14px;
+		font-size: 18px;
+	}
+	.catalog-hero {
+		gap: 14px;
+		padding: 14px 16px;
+	}
+	.catalog-art {
+		width: 76px;
+	}
+	.catalog-summary p {
+		font-size: 15px;
+	}
+	.catalog-filters {
+		gap: 2px;
+	}
+	.catalog-filter {
+		flex-direction: column;
+		gap: 3px;
+		padding: 6px 5px;
+		font-size: 14px;
+	}
+}
+@media (max-width: 379px) {
+	.catalog-filter {
+		padding-inline: 3px;
+		font-size: 13px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.achievement-card,
+	.catalog-filter {
+		transition: none;
+	}
+}
+
+/* Toast „osiągnięcie zdobyte": lekka pigułka, tap prowadzi do Osiągnięć. */
+.achievement-toast {
+	pointer-events: auto;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	max-width: 350px;
+	min-height: 64px;
+	padding: 6px 12px 6px 7px;
+	border-radius: 999px;
+	background: var(--paper);
+	color: var(--ink);
+	text-align: left;
+	touch-action: manipulation;
+	box-shadow:
+		0 4px 0 #d7bc8d,
+		0 10px 24px #29254940;
+}
+.achievement-toast-icon {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 50px;
+	height: 50px;
+	border-radius: 50%;
+	font-size: 28px;
+	line-height: 1;
+	box-shadow: inset 0 0 0 3px #ffffff8c;
+}
+.achievement-toast-kicker {
+	color: #7b5936;
+	font-size: 13px;
+	font-weight: 800;
+	line-height: 1.25;
+}
+.achievement-toast .achievement-reward {
+	align-self: center;
+}
+
+/* Achievement details: a keepsake medal above a compact progress and reward card. */
+.achievement-detail {
+	width: 100%;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border-radius: 32px;
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: 0 8px 0 #292549;
+}
+.achievement-detail-hero {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 236px;
+	padding: 42px 24px 20px;
+	background:
+		radial-gradient(ellipse at 50% 42%, #a395d0, transparent 62%),
+		linear-gradient(135deg, #64508e, #3c396c);
+}
+/* złote promienie pod medalem: tylko zdobyte */
+.achievement-detail:not([data-state="locked"]) .achievement-detail-hero {
+	background:
+		radial-gradient(
+			circle at 50% 44%,
+			#f6e9ba 0,
+			#f1d79588 34%,
+			transparent 66%
+		),
+		repeating-conic-gradient(
+			from 0deg at 50% 44%,
+			#8373ba 0 12deg,
+			#64508e 12deg 24deg
+		);
+}
+.achievement-detail-reward {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	padding: 4px 14px;
+	border-radius: 999px;
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	font-size: 18px;
+	font-weight: 800;
+	box-shadow: 0 3px 0 var(--sun-lip);
+}
+.achievement-detail-ornament {
+	position: absolute;
+	left: 50%;
+	top: 16px;
+	width: min(100%, 340px);
+	height: 202px;
+	transform: translateX(-50%);
+	color: #f5e5b0;
+}
+.achievement-detail-medal {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 116px;
+	height: 116px;
+	border: 6px solid #faf2d6;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 3px var(--sun-lip),
+		0 8px 0 #29254959;
+	font-size: 58px;
+	line-height: 1;
+}
+.achievement-detail[data-state="locked"] .achievement-detail-medal {
+	background: #e0daec;
+}
+.achievement-detail-seal {
+	position: absolute;
+	right: -9px;
+	bottom: -5px;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border: 3px solid #faf2d6;
+	border-radius: 50%;
+	background: #ece7f4;
+	font-size: 16px;
+	font-weight: 800;
+}
+.achievement-detail:not([data-state="locked"]) .achievement-detail-seal {
+	background: var(--leaf-lip);
+	color: white;
+}
+.achievement-detail-tier {
+	position: relative;
+	margin-top: 18px;
+	padding: 4px 18px;
+	border-radius: 999px;
+	font-size: 15px;
+	font-weight: 800;
+}
+.achievement-detail-body {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 20px;
+}
+.achievement-detail-heading {
+	text-align: center;
+}
+.achievement-detail-heading h2 {
+	font-size: clamp(26px, 5vw, 30px);
+	font-weight: 800;
+	line-height: 1.1;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+.achievement-detail-heading p {
+	margin-top: 8px;
+	color: var(--ink-soft);
+	font-size: 17px;
+	line-height: 1.35;
+	font-weight: 600;
+	text-wrap: pretty;
+}
+.achievement-detail-progress {
+	padding: 12px 16px 16px;
+	border-radius: var(--radius-control);
+	background: var(--paper-lilac);
+}
+.achievement-detail-progress-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+	font-size: 16px;
+	font-weight: 700;
+}
+.achievement-detail-progress-label strong {
+	font-size: 22px;
+	font-weight: 800;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+.achievement-detail-progress-label strong span {
+	color: var(--ink-soft);
+	font-size: 16px;
+}
+.achievement-detail-track {
+	height: 14px;
+	overflow: hidden;
+	border-radius: 20px;
+	background: #d1c9e2;
+}
+.achievement-detail-track > div {
+	height: 100%;
+	border-radius: inherit;
+}
+.achievement-detail-claim {
+	min-height: 68px;
+	padding: 12px;
+	border-radius: var(--radius-control);
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	box-shadow:
+		0 6px 0 var(--sun-lip),
+		inset 0 2px 0 #faf3d3;
+	font-size: 22px;
+	font-weight: 800;
+	line-height: 1.2;
+	touch-action: manipulation;
+}
+.achievement-detail-claim:active {
+	transform: translateY(5px);
+	box-shadow: 0 1px 0 var(--sun-lip);
+}
+.achievement-detail-status {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	color: var(--leaf-lip);
+	font-size: 16px;
+	font-weight: 800;
+}
+.achievement-detail-status time {
+	padding: 3px 12px;
+	border-radius: 999px;
+	background: #e5f1e8;
+	font-size: 14px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.achievement-detail-encouragement {
+	text-align: center;
+	color: var(--ink-soft);
+	font-size: 16px;
+	font-weight: 700;
+}
+@media (max-height: 650px) {
+	.achievement-detail-hero {
+		min-height: 164px;
+		padding: 22px 20px 14px;
+	}
+	.achievement-detail-medal {
+		width: 84px;
+		height: 84px;
+		font-size: 42px;
+		border-width: 4px;
+	}
+	.achievement-detail-ornament {
+		top: 0;
+		height: 156px;
+	}
+	.achievement-detail-tier {
+		margin-top: 12px;
+	}
+}

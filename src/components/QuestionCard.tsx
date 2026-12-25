@@ -24,19 +24,19 @@ export function QuestionCard() {
 	const op = mode === "div" ? "÷" : "×"
 	// dla luki: brakujący czynnik (podświetlany w rytuale przepisania)
 	const result = expectedAnswer(question, mode)
-	// styl pojedynczego pola odpowiedzi (w luce siedzi INLINE w równaniu)
-	const boxTone =
-		phase === "correct"
-			? "border-emerald-300 bg-emerald-50 text-emerald-600"
-			: "border-violet-200 bg-violet-50 text-grape-dark"
+	// „10 × 10" i „100 ÷ 10" potrzebują mniejszego stopnia niż „7 × 8"
+	const long = question.a >= 10 || question.b >= 10
+	const answerBox = (
+		<span className="play-answer" data-filled={answer !== ""}>
+			{answer || <span className="play-blank">_</span>}
+		</span>
+	)
 
 	return (
 		<div
 			key={`q-${round.index}-${shakeNonce}`}
 			data-phase={phase}
-			className={`play-question
-				${phase === "wrong" && shakeNonce > 0 ? "anim-shake" : ""}
-				${phase === "correct" ? "ring-4 ring-emerald-300" : ""}`}
+			className={`play-question ${phase === "wrong" && shakeNonce > 0 ? "anim-shake" : ""}`}
 		>
 			{phase === "wrong" ? (
 				<>
@@ -44,54 +44,39 @@ export function QuestionCard() {
 						{mode === "gap" ? (
 							// rozwiązane równanie z podświetlonym brakującym czynnikiem
 							<>
-								{question.a} ×{" "}
-								<span className="rounded-xl bg-amber-100 px-3 text-amber-600">
-									{result}
-								</span>{" "}
-								= {question.b}
+								{question.a} <span className="play-op">×</span>{" "}
+								<span className="play-solution-value">{result}</span> ={" "}
+								{question.b}
 							</>
 						) : (
 							<>
-								{question.a} {op} {question.b} ={" "}
-								<span className="rounded-xl bg-amber-100 px-3 text-amber-600">
-									{result}
-								</span>
+								{question.a} <span className="play-op">{op}</span> {question.b}{" "}
+								= <span className="play-solution-value">{result}</span>
 							</>
 						)}
 					</div>
-					<div className="text-lg font-bold text-slate-400">
-						Przepisz wynik:
-					</div>
+					<div className="play-copy">Przepisz wynik:</div>
 				</>
 			) : mode === "gap" ? (
 				// luka w samym równaniu — okienko JEST polem odpowiedzi (wpisywane
 				// cyfry pojawiają się w nim na żywo; osobnego pola poniżej nie ma)
-				<div className="play-equation play-gap-equation">
+				<div className="play-equation play-slots" data-long={long}>
 					<span>{question.a}</span>
-					<span>×</span>
-					<span
-						className={`play-answer inline-flex h-20 min-w-24 items-center justify-center rounded-2xl border-4 border-dashed px-3 ${boxTone}`}
-					>
-						{answer || <span className="text-violet-200">_</span>}
-					</span>
+					<span className="play-op">×</span>
+					{answerBox}
 					<span>=</span>
 					<span>{question.b}</span>
 				</div>
 			) : (
-				<div className="play-equation">
-					{question.a} {op} {question.b} = ?
+				<div className="play-equation" data-long={long}>
+					{question.a} <span className="play-op">{op}</span> {question.b} ={" "}
+					<span className="play-op">?</span>
 				</div>
 			)}
 
 			{/* pole odpowiedzi pod równaniem — w luce (poza rytuałem przepisania)
 			    ukryte: jedynym polem jest okienko w równaniu (nigdy dwa naraz) */}
-			{(mode !== "gap" || phase === "wrong") && (
-				<div
-					className={`play-answer flex h-20 w-44 items-center justify-center rounded-2xl border-4 border-dashed text-5xl font-extrabold ${boxTone}`}
-				>
-					{answer || <span className="text-violet-200">_</span>}
-				</div>
-			)}
+			{(mode !== "gap" || phase === "wrong") && answerBox}
 
 			{phase === "correct" && <AnswerReward stars={lastStars} />}
 		</div>
@@ -141,51 +126,38 @@ function PairsCard({
 				: phase === "correct"
 					? (lastPair ?? [null, null])
 					: (flash ?? [null, null])
-	// rozmiary skalowane, by „100 = [_] × [_]" mieściło się w jednej linii na telefonie
-	const box =
-		"play-answer inline-flex h-16 min-w-16 items-center justify-center rounded-2xl border-4 border-dashed px-2 sm:h-20 sm:min-w-24 sm:px-3 " +
-		(phase === "correct"
-			? "border-emerald-300 bg-emerald-50 text-emerald-600"
-			: "border-violet-200 bg-violet-50 text-grape-dark")
+	const slot = (value: number | string | null) => (
+		<span className="play-answer" data-filled={value !== null}>
+			{value ?? <span className="play-blank">_</span>}
+		</span>
+	)
 	return (
 		<div
 			key={`q-${round.index}-${shakeNonce}`}
 			data-phase={phase}
-			className={`play-question
-				${shakeNonce > 0 ? "anim-shake" : ""}
-				${phase === "correct" ? "ring-4 ring-emerald-300" : ""}`}
+			className={`play-question ${shakeNonce > 0 ? "anim-shake" : ""}`}
 		>
-			<div className="play-equation play-pairs-equation">
+			<div className="play-equation play-slots" data-long={question.a >= 100}>
 				<span>{question.a}</span>
 				<span>=</span>
-				<span className={box}>
-					{shown[0] ?? <span className="text-violet-200">_</span>}
-				</span>
-				<span>×</span>
-				<span className={box}>
-					{shown[1] ?? <span className="text-violet-200">_</span>}
-				</span>
+				{slot(shown[0] ?? null)}
+				<span className="play-op">×</span>
+				{slot(shown[1] ?? null)}
 			</div>
 			{/* „duchy" par: jeden slot na każdą parę do znalezienia (maks 2) —
 			    znaleziona zamienia się w zieloną pigułkę; rząd o stałej wysokości,
 			    więc karta nie zmienia rozmiaru między pytaniami ani fazami */}
-			<div className="flex h-10 items-center justify-center gap-2">
+			<div className="play-pairs-found">
 				{found.map((key) => {
 					const f = FACTS_BY_KEY.get(key)
 					return (
-						<span
-							key={key}
-							className="anim-pop rounded-full bg-emerald-100 px-4 py-1 text-2xl font-extrabold text-emerald-600"
-						>
+						<span key={key} className="play-pair anim-pop">
 							{f?.a} × {f?.b} ✓
 						</span>
 					)
 				})}
 				{Array.from({ length: left }, (_, i) => (
-					<span
-						key={`ghost-${i}`}
-						className="rounded-full border-2 border-dashed border-violet-200 px-4 py-1 text-2xl font-extrabold text-violet-200"
-					>
+					<span key={`ghost-${i}`} className="play-pair" data-ghost="true">
 						_ × _
 					</span>
 				))}
@@ -223,15 +195,13 @@ function FeedCard({
 		<div
 			key={`q-${round.index}-${shakeNonce}`}
 			data-phase={phase}
-			className={`play-question play-feed
-				${phase === "wrong" && shakeNonce > 0 ? "anim-shake" : ""}
-				${phase === "correct" ? "ring-4 ring-emerald-300" : ""}`}
+			className={`play-question play-feed ${phase === "wrong" && shakeNonce > 0 ? "anim-shake" : ""}`}
 		>
-			<div className="text-center text-lg font-extrabold leading-tight text-slate-500">
+			<div className="play-feed-prompt">
 				Kto przyniósł większą liczbę?
 				<br /> Daj mu ciastko!
 			</div>
-			<div className="flex w-full gap-3">
+			<div className="play-feed-options">
 				{sides.map((side, i) => {
 					const isBigger = i === bigger
 					const id = feeders[i] ?? null
@@ -243,42 +213,37 @@ function FeedCard({
 							onClick={() => feedSide(i as 0 | 1)}
 							disabled={phase === "correct"}
 							data-highlighted={revealed && isBigger}
-							className={`play-feed-option flex min-h-16 flex-1 touch-manipulation flex-col items-center gap-1 rounded-3xl border-4 px-2 py-3 transition-transform active:scale-95 ${
-								revealed && isBigger
-									? "border-emerald-300 bg-emerald-50"
-									: "border-violet-100 bg-violet-50"
-							}`}
+							className="play-feed-option"
 						>
 							{id !== null ? (
 								<MonsterStage
 									id={id}
-									size={96}
+									size="100%"
 									animate={false}
+									wrapClassName="play-feed-monster"
 									overlay={
 										phase === "correct" && isBigger ? (
-											<span className="anim-pop absolute -top-2 right-0 text-4xl">
+											<span className="anim-pop absolute -top-2 right-0 text-5xl">
 												🍪
 											</span>
 										) : null
 									}
 								/>
 							) : (
-								<MonsterSvg
-									id={fallbackId}
-									size={96}
-									animate={false}
-									className="monster-silhouette"
-								/>
+								<div className="play-feed-monster">
+									<MonsterSvg
+										id={fallbackId}
+										size="100%"
+										animate={false}
+										className="monster-silhouette"
+									/>
+								</div>
 							)}
 							<span className="play-feed-expression">
 								{side.a} × {side.b}
 							</span>
 							{/* stałe miejsce na wynik — bez skoku karty przy odsłonie */}
-							<span
-								className={`h-8 text-2xl font-extrabold ${
-									revealed && isBigger ? "text-emerald-600" : "text-slate-400"
-								}`}
-							>
+							<span className="play-feed-result">
 								{revealed ? `= ${side.a * side.b}` : ""}
 							</span>
 						</button>

@@ -15,9 +15,21 @@ export function ModalCloseX({
 			type="button"
 			aria-label={label}
 			onClick={onClose}
-			className="absolute -left-2 -top-2 z-10 flex h-12 w-12 touch-manipulation items-center justify-center rounded-full bg-white text-xl font-extrabold text-grape-dark shadow-lg ring-2 ring-violet-200 active:scale-90"
+			className="absolute -left-3 -top-3 z-20 flex h-16 w-16 touch-manipulation items-center justify-center active:scale-90"
 		>
-			✕
+			{/* cel 64 px, ale widoczny krążek mniejszy — nie zasłania artu */}
+			<span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink)] shadow-[0_3px_0_var(--lip)]">
+				<svg
+					viewBox="0 0 24 24"
+					className="h-6 w-6"
+					stroke="currentColor"
+					strokeWidth="3.5"
+					strokeLinecap="round"
+					aria-hidden="true"
+				>
+					<path d="M6 6 18 18M18 6 6 18" />
+				</svg>
+			</span>
 		</button>
 	)
 }

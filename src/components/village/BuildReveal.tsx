@@ -1,7 +1,7 @@
-import confetti from "canvas-confetti"
 import { useEffect, useState } from "react"
 import type { BuildingId } from "../../game/village"
 import { BUILDINGS_BY_ID } from "../../game/village"
+import { confetti } from "../confetti"
 import { useScrollLock } from "../useScrollLock"
 import { BuildingArt } from "./BuildingArt"
 
@@ -36,7 +36,7 @@ export function BuildReveal({
 		<button
 			type="button"
 			onClick={onDone}
-			className="village-build-reveal fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-slate-900/70 p-6 backdrop-blur-sm"
+			className="village-build-reveal splash fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 p-6"
 		>
 			<div className="text-2xl font-extrabold text-white/90">
 				{revealed ? "Zbudowane! 🎉" : "Budujemy… 🔨"}

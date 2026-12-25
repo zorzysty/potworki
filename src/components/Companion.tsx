@@ -181,7 +181,8 @@ export function Companion({ size = 150 }: { size?: number }) {
 				/>
 			</div>
 			{reaction?.bubble && (
-				<div className="absolute -top-8 left-1/2 z-20 -translate-x-1/2">
+				// kotwica u dołu: dymek rośnie w górę nad głową, nigdy na twarz
+				<div className="absolute bottom-[88%] left-1/2 z-20 w-max -translate-x-1/2">
 					<SpeechBubble key={`b-${reaction.nonce}`} text={reaction.bubble} />
 				</div>
 			)}
@@ -204,7 +205,7 @@ export function CheerCompanion({
 }: {
 	phase: RoundPhase | undefined
 	lastStars: number
-	size?: number
+	size?: number | string
 	overrideId?: number
 	overrideSilhouette?: boolean
 	// inline: w pionie siedzi W PRZEPŁYWIE (caller decyduje gdzie), w poziomie

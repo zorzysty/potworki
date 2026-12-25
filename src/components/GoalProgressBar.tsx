@@ -21,12 +21,12 @@ export function GoalProgressBar({
 	const starred = goalId === goal.id
 	return (
 		<>
-			<span className="truncate text-sm font-extrabold text-grape-dark">
+			<span className="truncate text-sm font-extrabold text-[var(--ink)]">
 				{prefix}
 				{goal.name}
 				{starred && " ⭐"}
 			</span>
-			<span className="h-2 min-w-8 flex-1 overflow-hidden rounded-full bg-slate-200">
+			<span className="h-2.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#3f2d7826]">
 				<span
 					className="block h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-400 transition-[width]"
 					style={{
@@ -34,7 +34,7 @@ export function GoalProgressBar({
 					}}
 				/>
 			</span>
-			<span className="whitespace-nowrap text-sm font-extrabold text-amber-500">
+			<span className="whitespace-nowrap text-sm font-extrabold tabular-nums text-[var(--sun-ink)]">
 				{Math.min(iskierki, goal.cost)}/{goal.cost}
 			</span>
 		</>

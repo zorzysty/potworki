@@ -12,9 +12,16 @@ export function StarMeter({ stars }: { stars: number }) {
 				aria-valuemin={0}
 				aria-valuemax={MAX_STARS_PER_ROUND}
 			>
-				<div className="star-meter-fill" style={{ width: `${pct}%` }} />
+				<div
+					className="star-meter-fill"
+					style={{ transform: `translateX(${pct - 100}%)` }}
+				/>
 			</div>
-			<div className="star-meter-count">
+			{/* key: licznik podskakuje przy każdej nowej gwiazdce */}
+			<div
+				key={stars}
+				className={`star-meter-count ${stars > 0 ? "anim-pop" : ""}`}
+			>
 				{stars} <span className="inline-block">⭐</span>
 			</div>
 		</div>

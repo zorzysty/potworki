@@ -19,7 +19,7 @@ export function CardModal({
 	useScrollLock()
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-5 backdrop-blur-sm"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-[#1f1147]/75 p-5"
 			onClick={onClose}
 		>
 			{/* wrapper nie przewija się, więc ✕ jest zawsze widoczny; limit
@@ -39,4 +39,4 @@ export function CardModal({
 // Przewijany kontener karty (overflow-y-auto pozwala mu skurczyć się do
 // limitu wrappera); caller dokłada klasę ramki.
 export const CARD_SHELL =
-	"flex w-full flex-col items-center gap-3 scrollbar-none overflow-y-auto rounded-[2rem] border-4 bg-white p-5 shadow-2xl"
+	"flex w-full flex-col items-center gap-3 scrollbar-none overflow-y-auto rounded-[2rem] border-4 bg-[var(--paper)] p-5 shadow-2xl"

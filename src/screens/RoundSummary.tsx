@@ -66,127 +66,113 @@ export function RoundSummary() {
 		: undefined
 
 	return (
-		<main className="round-summary">
-			<section className="summary-card">
-				<header className="summary-heading">
-					<span className="summary-mode">{MODE_NAMES[round.mode]}</span>
+		<main className="result-screen">
+			<section className="result-card">
+				<div className="result-scene night-scene">
+					<span className="result-mode">{MODE_NAMES[round.mode]}</span>
 					<h1 className="anim-pop">Koniec rundy! 🎉</h1>
-				</header>
-				<div className="summary-content">
-					<div className="summary-results">
-						<div className="summary-score">
-							<div className="summary-score-value">
-								<strong>{round.stars}</strong>
-								<span> / {MAX_STARS_PER_ROUND} ⭐</span>
-							</div>
-							<div
-								className="summary-score-track"
-								role="progressbar"
-								aria-label="Gwiazdki"
-								aria-valuenow={round.stars}
-								aria-valuemin={0}
-								aria-valuemax={MAX_STARS_PER_ROUND}
-							>
-								<div
-									style={{
-										width: `${Math.min(100, (round.stars / MAX_STARS_PER_ROUND) * 100)}%`,
-									}}
-								/>
-							</div>
+					<div className="result-score">
+						<div className="result-score-value">
+							<strong>{round.stars}</strong>
+							<span> / {MAX_STARS_PER_ROUND} ⭐</span>
 						</div>
-
-						{round.wageEarned > 0 && (
-							<button
-								type="button"
-								onClick={() => goTo("village")}
-								className="summary-wage anim-fade-up touch-manipulation active:scale-[0.98]"
-							>
-								<span className="summary-wage-value whitespace-nowrap text-lg font-extrabold">
-									+{round.wageEarned} ✨
-								</span>
-								{goal ? (
-									<>
-										<span className="text-slate-300">→</span>
-										<GoalProgressBar
-											goal={goal}
-											iskierki={iskierki}
-											goalId={village.goalId}
-										/>
-									</>
-								) : (
-									<span className="text-sm font-extrabold text-grape-dark">
-										iskierki za rundę!
-									</span>
-								)}
-							</button>
-						)}
-
-						{round.unlockedThisRound && (
-							<div className="summary-notice anim-pop">
-								Nowa brama otwarta! 🎉
-								{unlockedMode && (
-									<div className="mt-1 text-lg">
-										Nowa zabawa na start: {MODE_NAMES[unlockedMode]}!
-									</div>
-								)}
-							</div>
-						)}
-
-						{visitRegion && (
-							<div className="summary-notice summary-visit anim-pop">
-								<MonsterStage
-									id={visitRegion.guardianId}
-									size={48}
-									className={guardianOwned ? undefined : "monster-silhouette"}
-								/>
-								{/* podziękowanie Strażnika */}
-								<div className="text-xl font-extrabold leading-tight">
-									Strażnik dziękuje za odwiedziny! 💛 +{VISIT_BONUS} ✨
-								</div>
-							</div>
-						)}
+						<div
+							className="result-score-track"
+							role="progressbar"
+							aria-label="Gwiazdki"
+							aria-valuenow={round.stars}
+							aria-valuemin={0}
+							aria-valuemax={MAX_STARS_PER_ROUND}
+						>
+							<div
+								style={{
+									width: `${Math.min(100, (round.stars / MAX_STARS_PER_ROUND) * 100)}%`,
+								}}
+							/>
+						</div>
 					</div>
-					<div className="summary-egg">
-						{/* gdy brama otwiera się w tej rundzie (albo ktoś wraca z wyprawy),
+					{/* gdy brama otwiera się w tej rundzie (albo ktoś wraca z wyprawy),
 			    splash (z-50) zasłania całość — odpalamy animację jajka dopiero po
 			    jego zamknięciu, by dziecko ją zobaczyło */}
-						{!reveal && !returnSplash && (
-							<EggReward
-								roundStars={round.stars}
-								completedEgg={completedEgg}
-								threshold={fragmentsForEgg(eggsEarned)}
-								fragmentsNow={eggFragments}
-								fragmentsAdded={round.total}
-								mode={round.mode}
-							/>
-						)}
-					</div>
-				</div>
-				<div className="summary-actions">
-					{pendingEggs.length > 0 && (
-						<BigButton
-							onClick={() => goTo("hatch")}
-							className="summary-primary"
-						>
-							Wykluj jajko! 🥚
-						</BigButton>
+					{!reveal && !returnSplash && (
+						<EggReward
+							roundStars={round.stars}
+							completedEgg={completedEgg}
+							threshold={fragmentsForEgg(eggsEarned)}
+							fragmentsNow={eggFragments}
+							fragmentsAdded={round.total}
+							mode={round.mode}
+						/>
 					)}
-					<BigButton
-						onClick={startRound}
-						variant={pendingEggs.length > 0 ? "secondary" : "primary"}
-						className={
-							pendingEggs.length > 0 ? "summary-secondary" : "summary-primary"
-						}
-					>
-						Zagraj kolejną rundę 🚀
-					</BigButton>
-					<BigButton
-						onClick={() => goTo("home")}
-						variant="secondary"
-						className="summary-home"
-					>
-						Do domku 🏠
-					</BigButton>
+				</div>
+				<div className="result-body">
+					{round.wageEarned > 0 && (
+						<button
+							type="button"
+							onClick={() => goTo("village")}
+							className="result-wage anim-fade-up"
+						>
+							<span className="result-wage-value">+{round.wageEarned} ✨</span>
+							{goal ? (
+								<>
+									<span className="result-wage-arrow">→</span>
+									<GoalProgressBar
+										goal={goal}
+										iskierki={iskierki}
+										goalId={village.goalId}
+									/>
+								</>
+							) : (
+								<span className="text-base font-extrabold">
+									iskierki za rundę!
+								</span>
+							)}
+						</button>
+					)}
+
+					{round.unlockedThisRound && (
+						<div className="result-notice anim-pop">
+							Nowa brama otwarta! 🎉
+							{unlockedMode && (
+								<div className="mt-1 text-lg">
+									Nowa zabawa na start: {MODE_NAMES[unlockedMode]}!
+								</div>
+							)}
+						</div>
+					)}
+
+					{visitRegion && (
+						<div className="result-notice result-visit anim-pop">
+							<MonsterStage
+								id={visitRegion.guardianId}
+								size={48}
+								className={guardianOwned ? undefined : "monster-silhouette"}
+							/>
+							{/* podziękowanie Strażnika */}
+							<div>Strażnik dziękuje za odwiedziny! 💛 +{VISIT_BONUS} ✨</div>
+						</div>
+					)}
+					<div className="result-actions">
+						{pendingEggs.length > 0 && (
+							<BigButton onClick={() => goTo("hatch")} className="cta cta-sun">
+								Wykluj jajko! 🥚
+							</BigButton>
+						)}
+						<BigButton
+							onClick={startRound}
+							variant={pendingEggs.length > 0 ? "secondary" : "primary"}
+							className={pendingEggs.length > 0 ? "cta" : "cta cta-grape"}
+						>
+							Zagraj kolejną rundę 🚀
+						</BigButton>
+						<BigButton
+							onClick={() => goTo("home")}
+							variant="secondary"
+							className="cta"
+						>
+							Do domku 🏠
+						</BigButton>
+					</div>
 				</div>
 			</section>
 			{/* splash otwarcia bramy gra automatycznie nad podsumowaniem; powrót z

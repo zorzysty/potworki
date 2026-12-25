@@ -1,0 +1,835 @@
+/* Paleta rzadkości: jedno źródło dla kafli Kolekcji i karty potworka.
+   --r-*: okno i krawędź kafla; --h-*: siedlisko karty (CreatureCardArt).
+   Nieodkryte = ta sama kraina we mgle: jaśniejsza i bledsza, z cieniem potworka. */
+[data-rarity] {
+	--r-edge: #79ac8c;
+	--r-lip: #547c62;
+	--r-label: #456752;
+	--r-fill: radial-gradient(circle at 50% 38%, #fafef7, #cde8d2 52%, #a6d1b4);
+	--h-sky: #d1e5f0;
+	--h-sun: #fbf6de;
+	--h-far: #bbd8c2;
+	--h-near: #8cb99c;
+	--h-stage: #e2f1d2;
+	--h-leaf: #669279;
+}
+[data-rarity="rare"] {
+	--r-edge: #7098c4;
+	--r-lip: #486790;
+	--r-label: #405c81;
+	--r-fill: radial-gradient(circle at 50% 38%, #f7fbfd, #bfd8ea 52%, #8cb2d5);
+	--h-sky: #b6d4e7;
+	--h-sun: #f2f9fb;
+	--h-far: #9fbfd8;
+	--h-near: #759ac0;
+	--h-stage: #e0f0f6;
+	--h-shade: #48679055;
+	--h-leaf: #54759f;
+}
+[data-rarity="epic"] {
+	--r-edge: #9677bd;
+	--r-lip: #644e8e;
+	--r-label: #5f4987;
+	--r-fill: radial-gradient(circle at 50% 38%, #fcf7fc, #d8c5e7 52%, #b095d0);
+	--h-sky: #dbcbe9;
+	--h-sun: #faf3f8;
+	--h-far: #bca6d5;
+	--h-near: #9980c0;
+	--h-stage: #eee1f3;
+	--h-shade: #513e7855;
+	--h-leaf: #6f599e;
+}
+[data-rarity="legendary"] {
+	--r-edge: #ddad6d;
+	--r-lip: #a47148;
+	--r-label: #7a5333;
+	--r-fill:
+		radial-gradient(
+			circle at 50% 38%,
+			#fdfbee 0,
+			#f9f0c4a0 34%,
+			transparent 64%
+		),
+		repeating-conic-gradient(
+			from 7deg at 50% 38%,
+			#f2dd97 0 15deg,
+			#ecc47e 15deg 30deg
+		);
+	--h-sky: #f1d89b;
+	--h-sun: #fdfbea;
+	--h-ring: #faf3ca;
+	--h-far: #ebbf85;
+	--h-near: #db9c70;
+	--h-stage: #f9f0c4;
+	--h-shade: #8b5c4555;
+	--h-leaf: #b67e64;
+	--h-spark: #ffffff;
+}
+[data-rarity][data-owned="false"] {
+	--r-fill: radial-gradient(circle at 50% 42%, #f8faf6, #dfe9e1);
+	--r-edge: #b9cdbf;
+	--r-lip: #a7bdaf;
+	--h-sky: #dfe8ea;
+	--h-sun: #f7f5ea;
+	--h-far: #d0dcd3;
+	--h-near: #b9cabf;
+	--h-stage: #e8efe2;
+	--h-leaf: #9db5a7;
+}
+[data-rarity="rare"][data-owned="false"] {
+	--r-fill: radial-gradient(circle at 50% 42%, #f6f9fb, #d9e4ed);
+	--r-edge: #b3c6d9;
+	--r-lip: #9fb4ca;
+	--h-sky: #d9e4ec;
+	--h-sun: #f3f8fa;
+	--h-far: #c6d5e2;
+	--h-near: #afc2d4;
+	--h-stage: #e6eff4;
+	--h-leaf: #94abc2;
+}
+[data-rarity="epic"][data-owned="false"] {
+	--r-fill: radial-gradient(circle at 50% 42%, #faf7fb, #e4dbec);
+	--r-edge: #c6b6da;
+	--r-lip: #b1a0c9;
+	--h-sky: #e5dcec;
+	--h-sun: #f8f4f8;
+	--h-far: #d3c6e0;
+	--h-near: #bfaed2;
+	--h-stage: #efe7f3;
+	--h-leaf: #a795c0;
+}
+[data-rarity="legendary"][data-owned="false"] {
+	--r-fill: radial-gradient(circle at 50% 42%, #fdfaf0, #f3e6c6);
+	--r-edge: #dfc694;
+	--r-lip: #c8aa76;
+	--h-sky: #f3e7c8;
+	--h-sun: #fcf9ec;
+	--h-far: #e9d3aa;
+	--h-near: #dabd90;
+	--h-stage: #f8f0d5;
+	--h-leaf: #c2a27a;
+}
+
+/* A character sheet: an illustrated habitat, readable passport, and activity cards. */
+.creature-modal {
+	max-width: 440px;
+}
+.creature-detail {
+	width: 100%;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border-radius: 32px;
+	color: var(--ink);
+	box-shadow: 0 8px 0 #292549;
+}
+.creature-detail:not(.frame-teczowa, .frame-cukierkowa) {
+	background: var(--paper);
+}
+.creature-detail-edge {
+	border-color: var(--r-edge);
+	box-shadow: 0 8px 0 var(--r-lip);
+}
+.creature-detail-hero {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	overflow: hidden;
+	padding: 22px 16px 48px;
+	background: var(--h-sky);
+}
+.creature-habitat {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	width: 100%;
+	height: 100%;
+}
+.creature-detail-stage {
+	z-index: 1;
+}
+.creature-detail-ribbon {
+	position: absolute;
+	z-index: 10;
+	bottom: 12px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 4px 20px;
+	border-radius: 999px;
+	background: var(--r-label);
+	color: #fff;
+	box-shadow: 0 0 0 3px #ffffffd9;
+	font-size: 16px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+.creature-detail-body {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 16px;
+	padding: 20px;
+}
+.creature-detail-heading {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+.creature-detail-heading h2 {
+	font-size: 34px;
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+}
+.creature-detail-species {
+	color: var(--r-label);
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.2;
+}
+.creature-detail-description {
+	color: var(--ink-soft);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.45;
+	text-wrap: pretty;
+}
+.creature-detail-stats {
+	display: grid;
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+	gap: 10px;
+}
+.creature-detail-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+	gap: 4px;
+	padding: 10px 12px;
+	border-radius: var(--radius-control);
+	background: var(--paper-lilac);
+}
+.creature-detail-label {
+	color: var(--ink-soft);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+.creature-detail-origin {
+	padding: 4px 10px;
+	margin-left: -4px;
+	border-radius: 12px;
+	color: var(--ink);
+	font-size: 15px;
+	font-weight: 800;
+	line-height: 1.2;
+}
+.creature-detail-date {
+	padding-block: 4px;
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+/* ciekawostka: żółta karteczka */
+.creature-detail-fact {
+	padding: 12px 14px;
+	border-radius: 6px 18px 18px 18px;
+	background: #f9f0ce;
+	color: var(--sun-ink);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+.creature-detail-friend {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 64px;
+	padding: 10px 16px;
+	border-radius: var(--radius-control);
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.25;
+	text-align: center;
+}
+.creature-detail-exclusive {
+	align-self: flex-start;
+	padding: 6px 16px;
+	border-radius: 999px;
+	font-size: 16px;
+	font-weight: 800;
+}
+
+/* jedna główna akcja karty = fiolet; garderoba i wyprawa to karty niżej */
+.creature-detail .creature-detail-primary,
+.creature-detail .creature-detail-secondary {
+	min-width: 0;
+	min-height: 64px;
+	padding: 12px 16px;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--grape-fill);
+	color: #fff;
+	box-shadow: 0 5px 0 var(--grape-lip);
+	font-size: 19px;
+	font-weight: 800;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+.creature-detail .creature-detail-secondary {
+	background: var(--paper-lilac);
+	color: var(--ink);
+	box-shadow: 0 4px 0 var(--lip);
+}
+.creature-detail .creature-detail-primary:active {
+	transform: translateY(4px);
+	box-shadow: 0 1px 0 var(--grape-lip);
+}
+.creature-detail .creature-detail-secondary:active {
+	transform: translateY(3px);
+	box-shadow: 0 1px 0 var(--lip);
+}
+.creature-detail-section {
+	width: 100%;
+	border-radius: 24px;
+	background: #e8e2f2;
+	box-shadow: 0 4px 0 var(--lip);
+}
+.creature-detail-expedition {
+	background: #deeee3;
+	box-shadow: 0 4px 0 #b4cebc;
+}
+.creature-activity-toggle {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-width: 0;
+	min-height: 88px;
+	padding: 6px 14px 6px 6px;
+	border-radius: 24px;
+	text-align: left;
+	touch-action: manipulation;
+	transition: transform 0.15s;
+}
+.creature-activity-toggle:active {
+	transform: scale(0.98);
+}
+.creature-activity-art {
+	flex-shrink: 0;
+	width: 76px;
+	height: 76px;
+}
+.creature-activity-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+.creature-activity-copy strong {
+	font-size: 22px;
+	font-weight: 800;
+	line-height: 1.15;
+}
+.creature-activity-copy > span {
+	color: var(--ink-soft);
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+.creature-activity-arrow {
+	flex-shrink: 0;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: var(--paper);
+	font-size: 24px;
+	font-weight: 800;
+	line-height: 1;
+}
+.creature-detail-expedition .creature-activity-copy strong {
+	color: #334c3f;
+}
+.creature-detail-expedition .creature-activity-copy > span,
+.creature-expedition-note {
+	color: #465d50;
+}
+.creature-expedition-note {
+	padding: 0 16px 18px;
+	text-align: center;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+.creature-expedition-heading {
+	position: relative;
+}
+.creature-help-anchor {
+	position: relative;
+}
+.creature-help-anchor > span {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+	z-index: 20;
+}
+.creature-wardrobe-content {
+	padding: 0 12px 14px;
+}
+.creature-outfit-preview {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	overflow: hidden;
+	padding: 14px;
+	margin-bottom: 10px;
+	border-radius: var(--radius-control);
+	background: radial-gradient(circle at 50% 50%, #fff, #c8bee2);
+}
+.creature-wardrobe-tabs,
+.village-stock-tabs {
+	display: flex;
+	gap: 2px;
+	margin-bottom: 10px;
+	padding: 4px;
+	border-radius: 20px;
+	background: var(--paper);
+}
+.creature-wardrobe-tab {
+	flex: 1 1 auto;
+	min-height: 64px;
+	padding: 6px 4px;
+	border-radius: 16px;
+	color: var(--ink);
+	font-size: 15px;
+	font-weight: 800;
+	touch-action: manipulation;
+}
+.creature-wardrobe-tab[aria-pressed="true"] {
+	background: var(--grape-fill);
+	color: #fff;
+	box-shadow: 0 3px 0 var(--grape-lip);
+}
+.creature-wardrobe-items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 88px), 1fr));
+	gap: 8px;
+}
+.creature-wardrobe-item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	min-height: 104px;
+	gap: 6px;
+	padding: 10px 4px 8px;
+	border: 3px solid transparent;
+	border-radius: 18px;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.15;
+	text-align: center;
+	touch-action: manipulation;
+}
+.creature-wardrobe-item:active {
+	transform: scale(0.96);
+}
+.creature-wardrobe-item[aria-pressed="true"] {
+	border-color: var(--color-grape);
+}
+.creature-wardrobe-item[aria-pressed="true"]::after {
+	content: "✓";
+	position: absolute;
+	right: -6px;
+	top: -6px;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--color-grape-dark);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 800;
+}
+.creature-wardrobe-none {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	font-size: 32px;
+	color: var(--ink-soft);
+}
+.creature-frame-swatch {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 12px;
+}
+.creature-wardrobe-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 14px 8px 0;
+	text-align: center;
+	color: var(--ink-soft);
+	font-size: 15px;
+	font-weight: 700;
+}
+.creature-shop-link {
+	min-height: 64px;
+	padding: 10px 20px;
+	border-radius: 18px;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 17px;
+	font-weight: 800;
+	box-shadow: 0 4px 0 var(--lip);
+}
+.creature-expedition-route {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	width: 100%;
+	min-width: 0;
+	padding: 14px;
+	border-radius: 18px;
+	background: #f4f9f4;
+	text-align: left;
+}
+button.creature-expedition-route {
+	background: var(--paper);
+	box-shadow: 0 4px 0 #b4cebc;
+}
+button.creature-expedition-route:active {
+	transform: translateY(3px);
+	box-shadow: 0 1px 0 #b4cebc;
+}
+.creature-route-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: 10px;
+	width: 100%;
+}
+.creature-detail button:focus-visible {
+	outline: 3px solid var(--color-grape-dark);
+	outline-offset: 3px;
+}
+.creature-detail-mystery {
+	display: flex;
+	justify-content: center;
+}
+.creature-detail-mystery .monster-silhouette {
+	opacity: 0.8;
+}
+@media (min-width: 760px) {
+	.creature-modal {
+		max-width: 840px;
+	}
+	.creature-detail {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+		align-items: start;
+	}
+	.creature-detail-hero {
+		position: sticky;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: calc(var(--app-vh) - 48px);
+		max-height: 700px;
+		min-height: 280px;
+		padding: 32px;
+		border-radius: 0 24px 24px 0;
+	}
+	/* otwarta garderoba/wyprawa wydłuża kartę — siedlisko idzie za nią */
+	.creature-detail:has([aria-expanded="true"]) .creature-detail-hero {
+		max-height: none;
+	}
+	.creature-detail .creature-detail-mystery {
+		max-height: 560px;
+	}
+	.creature-detail[data-owned="false"] {
+		align-items: center;
+	}
+	.creature-detail-stage {
+		transform: scale(1.35);
+	}
+	.creature-detail-ribbon {
+		bottom: 28px;
+	}
+	.creature-detail-body {
+		padding: 28px;
+		gap: 18px;
+	}
+}
+@media (max-width: 379px) {
+	.creature-detail-body {
+		padding: 16px;
+		gap: 14px;
+	}
+	.creature-activity-art {
+		width: 60px;
+		height: 64px;
+	}
+	.creature-activity-copy strong {
+		font-size: 20px;
+	}
+	.creature-activity-toggle {
+		gap: 6px;
+		padding-right: 10px;
+	}
+	.creature-detail .creature-detail-primary {
+		font-size: 17px;
+	}
+	.creature-wardrobe-tab {
+		padding-inline: 2px;
+		font-size: 14px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.creature-activity-toggle {
+		transition: none;
+	}
+}
+
+.creature-habitat-portrait {
+	display: none;
+}
+@media (min-width: 760px) {
+	.creature-habitat-landscape {
+		display: none;
+	}
+	.creature-habitat-portrait {
+		display: block;
+	}
+	.creature-detail-stage {
+		position: absolute;
+		bottom: 22%;
+		left: 0;
+		right: 0;
+		transform-origin: center bottom;
+	}
+	.creature-detail-mystery .creature-detail-stage {
+		bottom: 17%;
+	}
+}
+
+/* Creature collection shares the catalog shell and controls with achievements. */
+.collection-overview {
+	display: grid;
+	gap: 16px;
+}
+.collection-overview .catalog-hero {
+	min-width: 0;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+}
+.collection-corner-help {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+	z-index: 10;
+}
+.collection-wish {
+	position: relative;
+	display: flex;
+	min-width: 0;
+	grid-column: 1 / -1;
+	justify-self: end;
+	width: 100%;
+	max-width: 420px;
+}
+.collection-wish .collection-wish-button {
+	width: 100%;
+	min-height: 64px;
+	padding: 10px 14px;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--sun-fill);
+	color: var(--sun-ink);
+	box-shadow: 0 5px 0 var(--sun-lip);
+	font-size: 17px;
+	font-weight: 800;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+.collection-wish .collection-wish-button:active {
+	transform: translateY(4px);
+	box-shadow: 0 1px 0 var(--sun-lip);
+}
+/* niedostępne = spokojne szkło w pełnym kontraście, nie wyszarzenie (zajawka) */
+.collection-wish .collection-wish-button:disabled {
+	background: #ffffff24;
+	color: #fff;
+	box-shadow: inset 0 0 0 2px #ffffff40;
+	opacity: 1;
+	transform: none;
+}
+
+/* Kafel = karta kolekcjonerska: tło rzadkości na całej karcie, potworek,
+   tabliczka z nazwą. Gradienty są statyczne; żadnych filtrów na kafel. */
+.collection-grid {
+	--tile-h: 170px;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px 10px;
+	padding-bottom: 24px;
+}
+.collection-tile-slot {
+	min-width: 0;
+	margin: -8px;
+	padding: 8px;
+	content-visibility: auto;
+	contain-intrinsic-size: auto var(--tile-h);
+}
+.collection-tile {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	height: 100%;
+	padding: 6px 4px 4px;
+	border-radius: 22px;
+	box-shadow: 0 5px 0 var(--r-lip);
+	touch-action: manipulation;
+	transition: transform 0.15s;
+}
+.collection-tile-edge {
+	border-color: var(--r-edge);
+}
+/* wypełnienie pod spodem, nie `background` kafla: ramki Tęczowa i Cukierkowa
+   malują nim własną krawędź; założone tło (warstwa całego kafla) je przykrywa */
+.collection-tile::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: 19px;
+	background: var(--r-fill);
+}
+.collection-tile[data-dream="true"] {
+	box-shadow:
+		0 0 0 4px #efd388,
+		0 7px 0 3px var(--sun-lip);
+}
+.collection-tile-background {
+	border-radius: 19px;
+}
+.collection-tile-art {
+	position: relative;
+	width: 100%;
+	max-width: 150px;
+	aspect-ratio: 1;
+}
+.collection-tile[data-owned="false"] .monster-silhouette {
+	opacity: 0.32;
+}
+.collection-tile-plate {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 48px;
+	margin-top: 4px;
+	padding: 4px 3px;
+	border-radius: 14px;
+	background: var(--paper);
+	text-align: center;
+}
+.collection-tile-name {
+	max-width: 100%;
+	color: var(--ink);
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+.collection-tile-rarity {
+	color: var(--r-label);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+.collection-dream {
+	position: absolute;
+	top: -9px;
+	right: -8px;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: #f9f0ce;
+	box-shadow: 0 0 0 2px #efd388;
+	font-size: 18px;
+}
+.collection-tile:active {
+	transform: scale(0.96);
+}
+@media (hover: hover) {
+	.collection-tile:hover {
+		transform: translateY(-3px);
+	}
+}
+@media (min-width: 600px) {
+	.collection-grid {
+		--tile-h: 204px;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 18px;
+	}
+	.collection-tile-name {
+		font-size: 18px;
+	}
+	.collection-tile-rarity {
+		font-size: 14px;
+	}
+}
+@media (min-width: 760px) {
+	.collection-grid {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+	.collection-overview .catalog-hero {
+		grid-template-columns: auto minmax(0, 1fr) minmax(0, 320px);
+	}
+	.collection-wish {
+		grid-column: auto;
+	}
+}
+@media (min-width: 1000px) {
+	.collection-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+@media (max-width: 379px) {
+	.collection-tile-name {
+		font-size: 15px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.collection-tile {
+		transition: none;
+	}
+}

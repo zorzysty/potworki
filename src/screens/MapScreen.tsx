@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react"
 import { BigButton } from "../components/BigButton"
+import { BackArrow } from "../components/CatalogHeader"
 import { EggView } from "../components/EggView"
 import { CRYSTALS, GateArch, GateReveal, litCrystals } from "../components/gate"
 import { HelpTip } from "../components/HelpTip"
@@ -13,40 +14,24 @@ import { BRIDGE_DIVIDER_IDS, REGIONS, type Region } from "../monsters/world"
 import type { SaveState } from "../store/schema"
 import { useGame } from "../store/store"
 
-// kręta ścieżka z kamieni-kropek między przystankami wyprawy. Kotwice są
+// kręta droga między przystankami wyprawy. Kotwice są
 // PRZYBLIŻONE z rozmysłem — ścieżka ma wędrować w stronę wyspy, nie celować
 // w jej środek na każdej szerokości ekranu.
 type Side = "left" | "center" | "right"
-const TRAIL_X: Record<Side, number> = { left: 195, center: 240, right: 285 }
+const TRAIL_X: Record<Side, number> = { left: 205, center: 240, right: 275 }
 
 function Trail({ from, to }: { from: Side; to: Side }) {
-	const d = `M ${TRAIL_X[from]} -6 C ${TRAIL_X[from]} 34 ${TRAIL_X[to]} 26 ${TRAIL_X[to]} 66`
+	const d = `M ${TRAIL_X[from]} -6 C ${TRAIL_X[from]} 40 ${TRAIL_X[to]} 20 ${TRAIL_X[to]} 66`
 	return (
 		<svg
 			viewBox="0 0 480 60"
-			preserveAspectRatio="none"
 			className="map-trail w-full shrink-0"
 			aria-hidden="true"
 		>
-			<path
-				d={d}
-				fill="none"
-				stroke="#688f9a"
-				strokeOpacity={0.2}
-				strokeWidth={14}
-				strokeLinecap="round"
-				strokeDasharray="0.1 22"
-				transform="translate(0 2.5)"
-			/>
-			<path
-				d={d}
-				fill="none"
-				stroke="#fff8e8"
-				strokeOpacity={0.9}
-				strokeWidth={9}
-				strokeLinecap="round"
-				strokeDasharray="0.1 22"
-			/>
+			{/* pobocze, droga i przerywana linia — jedna krzywa, trzy grubości */}
+			<path d={d} className="map-road-edge" />
+			<path d={d} className="map-road" />
+			<path d={d} className="map-road-line" />
 		</svg>
 	)
 }
@@ -55,7 +40,7 @@ function Trail({ from, to }: { from: Side; to: Side }) {
 function MysteryMonster({ size }: { size: number }) {
 	return (
 		<div
-			className="flex shrink-0 items-center justify-center rounded-full border-2 border-dashed border-slate-400/60 bg-white/70 font-extrabold text-slate-400"
+			className="flex shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#8578bb] bg-[var(--paper-lilac)] font-extrabold text-[var(--grape-lip)]"
 			style={{ width: size, height: size, fontSize: size * 0.45 }}
 		>
 			?
@@ -70,13 +55,13 @@ function FutureLands({ gatesLeft }: { gatesLeft: number }) {
 			<svg viewBox="0 0 44 36" aria-hidden="true">
 				<path
 					d="M4 32V16a10 10 0 0 1 20 0v16m4 0V21a7 7 0 0 1 14 0v11"
-					fill="#c2c3d4"
-					stroke="#aaaec4"
+					fill="#a498c9"
+					stroke="#776ca7"
 					strokeWidth="2"
 				/>
 				<path
 					d="M11 32V17a3 3 0 0 1 6 0v15m16 0V21a2 2 0 0 1 4 0v11"
-					fill="#8e96b0"
+					fill="#3a2187"
 				/>
 			</svg>
 			<span>
@@ -100,21 +85,22 @@ function RegionIsland({
 	badge: ReactNode
 }) {
 	return (
-		<article className={`map-island map-island-${side}`}>
+		<article
+			className={`map-island map-island-${side}`}
+			data-stage={region.stage}
+		>
 			<div className="map-island-scene">
 				<MapIslandArt stage={region.stage} />
 				<div className="map-guardian">
 					{guardianOwned ? (
-						<MonsterStage id={region.guardianId} size={62} animate={false} />
+						<MonsterStage id={region.guardianId} size={78} animate={false} />
 					) : (
-						<MysteryMonster size={52} />
+						<MysteryMonster size={56} />
 					)}
 				</div>
 			</div>
 			<div className="map-island-caption">
-				<h2
-					className={`text-[17px] font-extrabold leading-tight ${region.scenery.accent}`}
-				>
+				<h2 className="text-lg font-extrabold leading-tight">
 					{region.emoji} {region.name}
 				</h2>
 				{badge}
@@ -140,9 +126,7 @@ function DividerBridge({
 	return (
 		<div className="map-bridge relative w-full max-w-sm self-center px-4 pb-3 pt-3">
 			<div className="relative z-10 flex items-center justify-center gap-1.5">
-				<span className="rounded-2xl bg-white/90 px-3 py-1 text-[15px] font-extrabold text-teal-800 shadow-sm">
-					🌉 Most Dzielników
-				</span>
+				<span className="map-bridge-name">🌉 Most Dzielników</span>
 				<HelpTip
 					placement="top"
 					align="right"
@@ -160,14 +144,14 @@ function DividerBridge({
 					<path
 						d="M0 78 Q 20 72 40 78 T 80 78 T 120 78 T 160 78 T 200 78 T 240 78 T 280 78 T 320 78"
 						fill="none"
-						stroke="#fff8e8"
+						stroke="#fcf8ee"
 						strokeOpacity={0.35}
 						strokeWidth={3}
 					/>
 					<path
 						d="M0 88 Q 20 82 40 88 T 80 88 T 120 88 T 160 88 T 200 88 T 240 88 T 280 88 T 320 88"
 						fill="none"
-						stroke="#fff8e8"
+						stroke="#fcf8ee"
 						strokeOpacity={0.5}
 						strokeWidth={3}
 					/>
@@ -185,7 +169,7 @@ function DividerBridge({
 							y1={y1}
 							x2={x}
 							y2={y2}
-							stroke="#caa47f"
+							stroke="#765948"
 							strokeWidth={4}
 							strokeLinecap="round"
 						/>
@@ -194,14 +178,14 @@ function DividerBridge({
 					<path
 						d="M -4 74 Q 160 44 324 74"
 						fill="none"
-						stroke="#806c66"
+						stroke="#765948"
 						strokeWidth={17}
 						strokeLinecap="round"
 					/>
 					<path
 						d="M -4 72 Q 160 42 324 72"
 						fill="none"
-						stroke="#b99173"
+						stroke="#dcaf85"
 						strokeWidth={12}
 						strokeLinecap="round"
 					/>
@@ -214,16 +198,16 @@ function DividerBridge({
 							style={{ transform: `translateY(${BRIDGE_DY[i]}px)` }}
 						>
 							{id in ownedMonsters ? (
-								<MonsterStage id={id} size={52} animate={false} />
+								<MonsterStage id={id} size={60} animate={false} />
 							) : (
-								<MysteryMonster size={46} />
+								<MysteryMonster size={50} />
 							)}
 						</div>
 					))}
 				</div>
 			</div>
 			<div className="relative z-10 -mt-1 flex justify-center">
-				<span className="rounded-full bg-white/85 px-3 py-0.5 text-sm font-extrabold text-teal-800 shadow-sm">
+				<span className="map-bridge-name">
 					{bridgeOwned}/{BRIDGE_DIVIDER_IDS.length} ✨
 				</span>
 			</div>
@@ -276,11 +260,7 @@ export function MapScreen() {
 					guardianOwned={guardianOwned(region, ownedMonsters)}
 					side={sideOf(i)}
 					badge={
-						<span
-							className={`rounded-full bg-white/80 px-3 py-0.5 text-sm font-extrabold shadow-sm ${region.scenery.accent}`}
-						>
-							×{region.factor} zdobyta ✓
-						</span>
+						<span className="map-conquered">×{region.factor} zdobyta ✓</span>
 					}
 				/>
 			),
@@ -301,7 +281,7 @@ export function MapScreen() {
 							{STAGES[0]?.map((f) => (
 								<span
 									key={f}
-									className="rounded-lg bg-white/85 px-2 py-0.5 text-sm font-extrabold text-grape-dark shadow-sm"
+									className="rounded-lg bg-white px-2 py-0.5 text-sm font-extrabold"
 								>
 									×{f}
 								</span>
@@ -329,11 +309,9 @@ export function MapScreen() {
 					className="map-back touch-manipulation text-2xl font-extrabold text-grape-dark active:scale-90"
 					aria-label="Wróć do domku"
 				>
-					←
+					<BackArrow />
 				</button>
-				<h1 className="text-2xl font-extrabold text-grape-dark">
-					Mapa Świata 🗺️
-				</h1>
+				<h1 className="font-extrabold">Mapa Świata 🗺️</h1>
 				<HelpTip
 					placement="bottom"
 					align="right"
@@ -348,15 +326,13 @@ export function MapScreen() {
 			{maxStage ? (
 				<div className="map-complete anim-pop flex w-full flex-col items-center gap-3 p-6 text-center">
 					<div className="text-6xl">👑</div>
-					<div className="text-2xl font-extrabold text-white">
-						Cała Kraina zdobyta!
-					</div>
-					<div className="text-lg font-bold text-white/90">
+					<div className="text-2xl font-extrabold">Cała Kraina zdobyta!</div>
+					<div className="text-lg font-bold">
 						Wszystkie tabliczki są Twoje 🎉
 					</div>
 					<BigButton
 						onClick={startRound}
-						className="mt-1 w-full max-w-xs py-4 text-2xl"
+						className="map-play mt-1 w-full max-w-xs"
 					>
 						Graj dalej! 🚀
 					</BigButton>
@@ -372,12 +348,12 @@ export function MapScreen() {
 								</div>
 							</GateArch>
 							{/* potwórek-podróżnik u stóp bramy */}
-							<div className="absolute -bottom-1 -left-10">
+							<div className="absolute -bottom-1 -left-14">
 								{traveler !== undefined ? (
-									<MonsterStage id={traveler} size={72} />
+									<MonsterStage id={traveler} size={92} />
 								) : (
 									<div className="anim-float">
-										<EggView quality="normal" size={48} />
+										<EggView quality="normal" size={56} />
 									</div>
 								)}
 							</div>
@@ -402,10 +378,7 @@ export function MapScreen() {
 									? "Zagraj rundę, żeby zacząć zbierać kryształy!"
 									: "Każda runda dokłada kryształów. Komplet otworzy bramę!"}
 						</div>
-						<BigButton
-							onClick={startRound}
-							className="map-play w-full py-4 text-xl"
-						>
+						<BigButton onClick={startRound} className="map-play w-full">
 							Graj, by ją otworzyć! 🚀
 						</BigButton>
 					</div>

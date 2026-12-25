@@ -67,7 +67,7 @@ export function RoundScreen({
 			<div className="play-companion">
 				<CheerCompanion
 					inline
-					size={56}
+					size="100%"
 					phase={round.phase}
 					lastStars={round.lastStars}
 					overrideId={guardianId}
@@ -91,8 +91,8 @@ export function RoundScreen({
 							? `Pary ${round.matched.length / 2} / ${round.total}`
 							: `Pytanie ${round.index + 1} / ${round.total}`}
 					</span>
+					<StarMeter stars={round.stars} />
 				</div>
-				{round.mode !== "pairs" && cheer}
 				<button
 					type="button"
 					onClick={() => setPaused(true)}
@@ -102,21 +102,18 @@ export function RoundScreen({
 					<PauseIcon />
 				</button>
 			</header>
-			<div className="play-rewards">
-				<StarMeter stars={round.stars} />
-				{visitRegion && (
-					<span className="play-visit">
-						{visitRegion.emoji} Odwiedziny: {visitRegion.name}
-					</span>
-				)}
-			</div>
+			{visitRegion && (
+				<span className="play-visit">
+					{visitRegion.emoji} Odwiedziny: {visitRegion.name}
+				</span>
+			)}
 			<div className="play-workspace">
 				<section
 					className="play-question-area"
 					aria-label={MODE_NAMES[round.mode]}
 				>
+					{cheer}
 					<QuestionCard />
-					{round.mode === "pairs" && cheer}
 				</section>
 				{round.mode !== "feed" && round.mode !== "memory" && (
 					<div className="play-input">
@@ -159,13 +156,16 @@ export function RoundScreen({
 						aria-label="Przerwa"
 					>
 						<h2>Przerwa</h2>
-						<BigButton onClick={() => setPaused(false)} className="play-resume">
+						<BigButton
+							onClick={() => setPaused(false)}
+							className="cta cta-grape"
+						>
 							Gram dalej!
 						</BigButton>
 						<button
 							type="button"
 							onClick={exitRoundEarly}
-							className="play-exit"
+							className="cta play-exit"
 						>
 							Wróć do menu głównego
 						</button>

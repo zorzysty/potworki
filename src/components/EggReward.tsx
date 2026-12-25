@@ -57,11 +57,11 @@ export function EggReward({
 	}, [])
 
 	return (
-		<div className="anim-fade-up flex flex-col items-center gap-3">
-			<div className="relative flex h-44 w-44 items-end justify-center">
-				{/* deszcz gwiazdek (clip, by nie malować nad kartą wyniku); znika po odsłonie */}
+		<div className="egg-reward anim-fade-up">
+			<div className="egg-reward-stage">
+				{/* deszcz gwiazdek z paska wyniku; znika po odsłonie */}
 				{!done && (
-					<div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+					<div className="pointer-events-none absolute inset-0 z-10">
 						{Array.from({ length: starCount }, (_, i) => (
 							<span
 								key={i}
@@ -116,42 +116,35 @@ export function EggReward({
 				)}
 			</div>
 
-			{!isComplete && (
-				<div className="flex w-full max-w-xs flex-col items-center gap-1">
-					<div className="h-4 w-full overflow-hidden rounded-full bg-slate-200 shadow-inner">
-						<div
-							className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500 transition-[width] duration-700 ease-out"
-							style={{
-								width: `${Math.min(100, ((fill ? fragmentsNow : Math.max(0, fragmentsNow - fragmentsAdded)) / threshold) * 100)}%`,
-							}}
-						/>
-					</div>
-					<div className="text-lg font-extrabold text-slate-600">
-						Fragmenty jajka: {fragmentsNow} / {threshold}
-					</div>
-					<div className="text-center text-sm font-bold text-slate-500">
-						Gwiazdki czekają w jajku — uzbieraj resztę, a one zdecydują, jak
-						będzie ładne! ✨
-					</div>
-				</div>
-			)}
+			<div className="egg-reward-caption">
+				{!isComplete && (
+					<>
+						<div className="egg-reward-track">
+							<div
+								style={{
+									transform: `translateX(${Math.min(0, ((fill ? fragmentsNow : Math.max(0, fragmentsNow - fragmentsAdded)) / threshold - 1) * 100)}%)`,
+								}}
+							/>
+						</div>
+						<strong>
+							Fragmenty jajka: {fragmentsNow} / {threshold}
+						</strong>
+						<span>
+							Gwiazdki czekają w jajku — uzbieraj resztę, a one zdecydują, jak
+							będzie ładne! ✨
+						</span>
+					</>
+				)}
 
-			{/* nazwę/kolor jajka zdradzamy DOPIERO przy odsłonie (done), nie wcześniej */}
-			{isComplete && !done && (
-				<div className="text-center text-base font-bold text-slate-500">
-					Gwiazdki wlatują do jajka… ✨
-				</div>
-			)}
-			{isComplete && done && (
-				<div className="anim-pop flex flex-col items-center gap-1">
-					<div className="text-xl font-extrabold text-slate-700">
-						{EGG_LABELS[quality]}!
+				{/* nazwę/kolor jajka zdradzamy DOPIERO przy odsłonie (done), nie wcześniej */}
+				{isComplete && !done && <span>Gwiazdki wlatują do jajka… ✨</span>}
+				{isComplete && done && (
+					<div className="anim-pop">
+						<strong>{EGG_LABELS[quality]}!</strong>
+						<div>Wszystkie gwiazdki włożone w to jajko rozświetliły je ✨</div>
 					</div>
-					<div className="text-center text-sm font-bold text-slate-500">
-						Wszystkie gwiazdki włożone w to jajko rozświetliły je ✨
-					</div>
-				</div>
-			)}
+				)}
+			</div>
 		</div>
 	)
 }

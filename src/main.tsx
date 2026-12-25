@@ -4,6 +4,14 @@ import { createRoot } from "react-dom/client"
 import { App } from "./App"
 import { type GameState, useGame } from "./store/store"
 import "./styles.css"
+// arkusze ekranów — kolejność = kaskada
+import "./styles/home.css"
+import "./styles/map.css"
+import "./styles/catalog.css"
+import "./styles/creature.css"
+import "./styles/hatch.css"
+import "./styles/play.css"
+import "./styles/village.css"
 
 // Wstrzyknięty przez plugin registerSW.js tylko rejestrował SW: nowy build
 // instalował się w tle, ale strona jechała dalej na starym JS-ie, a przywrócona
@@ -56,7 +64,17 @@ if (vv) {
 	vv.addEventListener("resize", apply)
 }
 
-createRoot(document.getElementById("root") as HTMLElement).render(
+// React nasłuchuje na korzeniu WSZYSTKICH zdarzeń, a sam nasłuch
+// `animationiteration` każe Chrome budzić wątek główny (styl + commit) na
+// granicy każdej iteracji każdej animacji, także tej z kompozytora — w Wiosce
+// (~50 pętli) to kilkanaście zbędnych klatek na sekundę. Gra go nie używa.
+const root = document.getElementById("root") as HTMLElement
+const listen = root.addEventListener
+root.addEventListener = (type: string, ...rest: [never, never?]) => {
+	if (type !== "animationiteration") listen.call(root, type, ...rest)
+}
+
+createRoot(root).render(
 	<StrictMode>
 		<App />
 	</StrictMode>,

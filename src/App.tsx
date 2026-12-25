@@ -1,16 +1,74 @@
-import { useEffect } from "react"
+import { type ComponentType, useEffect, useState } from "react"
 import { AchievementToast } from "./components/AchievementToast"
-import { AchievementsScreen } from "./screens/AchievementsScreen"
-import { CollectionScreen } from "./screens/CollectionScreen"
-import { DebugScreen } from "./screens/DebugScreen"
-import { HatchScreen } from "./screens/HatchScreen"
+import { whenIdle } from "./components/idle"
 import { HomeScreen } from "./screens/HomeScreen"
-import { MapScreen } from "./screens/MapScreen"
 import { RoundScreen } from "./screens/RoundScreen"
-import { VillageScreen } from "./screens/VillageScreen"
 import { useGame } from "./store/store"
 
 const DEBUG_ENABLED = new URLSearchParams(window.location.search).has("debug")
+
+// Home i runda są w głównym chunku; reszta dociąga się w idle zaraz po starcie.
+const LAZY = {
+	map: () => import("./screens/MapScreen").then((m) => m.MapScreen),
+	village: () => import("./screens/VillageScreen").then((m) => m.VillageScreen),
+	collection: () =>
+		import("./screens/CollectionScreen").then((m) => m.CollectionScreen),
+	hatch: () => import("./screens/HatchScreen").then((m) => m.HatchScreen),
+	achievements: () =>
+		import("./screens/AchievementsScreen").then((m) => m.AchievementsScreen),
+	debug: () => import("./screens/DebugScreen").then((m) => m.DebugScreen),
+} satisfies Record<string, () => Promise<ComponentType>>
+type LazyName = keyof typeof LAZY
+
+// Mapa gotowych ekranów zamiast React.lazy: lazy zawiesza się przy pierwszym
+// renderze nawet na pobranym chunku, więc nawigacja mignęłaby fallbackiem.
+const ready: Partial<Record<LazyName, ComponentType>> = {}
+const load = async (name: LazyName) => {
+	ready[name] ??= await LAZY[name]()
+}
+
+async function preloadScreens() {
+	for (const name of Object.keys(LAZY) as LazyName[]) {
+		if (name === "debug" && !DEBUG_ENABLED) continue
+		await whenIdle()
+		// błąd w tle nic nie znaczy — wejście na ekran spróbuje jeszcze raz
+		await load(name).catch(() => {})
+	}
+	import("canvas-confetti").catch(() => {})
+}
+
+// Chunk nie istnieje (stara karta po deployu) albo nie ma sieci. Reload bierze
+// świeży index, ale tylko gdy strona na pewno się wczyta — offline bez SW
+// skończyłby się ekranem błędu przeglądarki. Pętli nie będzie: po reloadzie gra
+// staje na Home, a próbę ponawia dopiero stuknięcie dziecka.
+async function recover() {
+	const online = await fetch(window.location.href, { cache: "no-store" }).then(
+		(r) => r.ok,
+		() => false,
+	)
+	if (online) window.location.reload()
+	else useGame.getState().goTo("home")
+}
+
+function LazyScreen({ name }: { name: LazyName }) {
+	const [, rerender] = useState(0)
+	useEffect(() => {
+		if (ready[name]) return
+		let alive = true
+		load(name)
+			.then(() => {
+				if (alive) rerender((n) => n + 1)
+			})
+			.catch(() => {
+				if (alive) recover()
+			})
+		return () => {
+			alive = false
+		}
+	}, [name])
+	const Ready = ready[name]
+	return Ready ? <Ready /> : null
+}
 
 export function App() {
 	const screen = useGame((s) => s.screen)
@@ -52,6 +110,10 @@ export function App() {
 		window.scrollTo(0, 0)
 	}, [screen])
 
+	useEffect(() => {
+		preloadScreens()
+	}, [])
+
 	// przycisk Wstecz przeglądarki/Androida → zawsze do domku, nigdy poza grę
 	useEffect(() => {
 		history.pushState(null, "")
@@ -81,12 +143,9 @@ export function App() {
 			<div className="mx-auto min-h-[var(--app-vh)] max-w-lg land:max-w-none">
 				{screen === "home" && <HomeScreen debugEnabled={DEBUG_ENABLED} />}
 				{screen === "round" && <RoundScreen debugEnabled={DEBUG_ENABLED} />}
-				{screen === "hatch" && <HatchScreen />}
-				{screen === "collection" && <CollectionScreen />}
-				{screen === "achievements" && <AchievementsScreen />}
-				{screen === "map" && <MapScreen />}
-				{screen === "village" && <VillageScreen />}
-				{screen === "debug" && DEBUG_ENABLED && <DebugScreen />}
+				{screen in LAZY && (screen !== "debug" || DEBUG_ENABLED) && (
+					<LazyScreen name={screen as LazyName} />
+				)}
 			</div>
 			<AchievementToast />
 		</div>

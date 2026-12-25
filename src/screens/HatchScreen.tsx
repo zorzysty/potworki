@@ -1,9 +1,9 @@
-import confetti from "canvas-confetti"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BigButton } from "../components/BigButton"
 import { CatalogHeader } from "../components/CatalogHeader"
 import { EquippedBackground } from "../components/CosmeticArt"
 import { CreatureCardArt } from "../components/CreatureCardArt"
+import { confetti } from "../components/confetti"
 import { EGG_LABELS, EggView } from "../components/EggView"
 import { MonsterStage } from "../components/MonsterStage"
 import { MODE_BADGES } from "../components/modeLabels"
@@ -178,36 +178,36 @@ export function HatchScreen() {
 				</div>
 			</CatalogHeader>
 
-			<div className="hatch-content">
+			<div className="hatch-content night-scene">
 				{monster && lastHatch ? (
-					<section className="hatch-reveal" data-dream={lastHatch.isDream}>
+					<section className="reveal" data-dream={lastHatch.isDream}>
 						{lastHatch.isNew && (
-							<div className="hatch-reveal-heading anim-pop">
+							<div className="reveal-heading anim-pop">
 								{lastHatch.isDream
 									? "WYMARZONY POTWOREK! 💖"
 									: "NOWY POTWOREK! ✨"}
 							</div>
 						)}
 						{collectionComplete && (
-							<div className="hatch-reveal-complete anim-pop">
+							<div className="reveal-complete anim-pop">
 								🏆 MISTRZYNI KOLEKCJI! 🏆
 							</div>
 						)}
-						<div className="hatch-reveal-content">
-							<div className="hatch-reveal-scene">
+						<div className="reveal-content">
+							<div className="reveal-scene">
 								<CreatureCardArt kind="habitat" />
 								<EquippedBackground
 									monsterId={lastHatch.monsterId}
 									className=""
 								/>
-								<div className="hatch-reveal-monster anim-pop-in">
-									<MonsterStage id={lastHatch.monsterId} size={210} />
+								<div className="reveal-monster anim-pop-in">
+									<MonsterStage id={lastHatch.monsterId} size="100%" />
 								</div>
 							</div>
-							<div className="hatch-reveal-details">
+							<div className="reveal-details">
 								<h1 className="hatch-name">{monster.name}</h1>
 								<div
-									className={`rounded-full px-4 py-1 text-lg font-extrabold ${RARITY_META[monster.rarity].badge}`}
+									className={`reveal-rarity ${RARITY_META[monster.rarity].badge}`}
 								>
 									{RARITY_META[monster.rarity].label}
 								</div>
@@ -229,12 +229,12 @@ export function HatchScreen() {
 									{pendingEggs.length > 0 ? (
 										<BigButton
 											onClick={clearLastHatch}
-											className="hatch-action"
+											className="cta cta-grape"
 										>
 											Następne jajko! 🥚
 										</BigButton>
 									) : (
-										<BigButton onClick={leave} className="hatch-action">
+										<BigButton onClick={leave} className="cta cta-grape">
 											Super! 🎉
 										</BigButton>
 									)}
@@ -244,23 +244,16 @@ export function HatchScreen() {
 					</section>
 				) : egg ? (
 					<>
-						{/* gniazdo i duże jajko skalują się wspólnie od --app-vh: stały
-						    budżet pionowy (nagłówek, etykiety, podpowiedź, odstępy) to
-						    ~270px, resztę dzielą gniazdo (3/4 szer. = wys.) i jajko */}
+						{/* gniazdo i duże jajko skalują się wspólnie od --app-vh
+						    (--egg-w / --nest-w w hatch.css) */}
 						<div className="hatch-title">{EGG_LABELS[egg.quality]}</div>
 						<button
 							type="button"
 							onClick={tapEgg}
-							className="touch-manipulation active:scale-95"
+							className="hatch-egg touch-manipulation active:scale-95"
 							aria-label="Tapnij jajko"
 						>
-							<div
-								ref={bigRef}
-								style={{
-									width:
-										"clamp(110px, calc((var(--app-vh) - 270px) * 0.34), 190px)",
-								}}
-							>
+							<div ref={bigRef} style={{ width: "var(--egg-w)" }}>
 								<div
 									key={wobbleNonce}
 									className={wobbleNonce > 0 ? "anim-wobble" : "anim-float"}
@@ -277,14 +270,12 @@ export function HatchScreen() {
 							👆 Tapnij jajko {3 - cracks} {3 - cracks === 1 ? "raz" : "razy"}!
 						</div>
 						{/* gniazdo zawsze widoczne (puste przy jednym jajku) — stały układ ekranu */}
-						<div className="flex w-full flex-col items-center gap-1">
+						<div className="hatch-nest">
 							{/* gniazdo = wybór jajka: sloty wg permutacji nestOrder bez
 							    wybranego jajka; nadmiar ponad liczbę slotów pokazuje chip */}
 							<NestArt
 								className="max-w-[34rem]"
-								style={{
-									width: "min(100%, calc((var(--app-vh) - 270px) * 0.75))",
-								}}
+								style={{ width: "min(100%, var(--nest-w))" }}
 							>
 								{shown.map((i, slotIdx) => {
 									const e = pendingEggs[i]
@@ -335,12 +326,16 @@ export function HatchScreen() {
 					</>
 				) : (
 					<>
-						<NestArt className="max-w-[28rem]" />
+						<NestArt className="hatch-nest-empty" />
 						<div className="hatch-title">Gniazdo jest puste</div>
 						<div className="hatch-hint">
 							Zagraj rundę, żeby zdobyć nowe jajka!
 						</div>
-						<BigButton onClick={leave} variant="secondary">
+						<BigButton
+							onClick={leave}
+							variant="secondary"
+							className="cta hatch-home"
+						>
 							Do domku 🏠
 						</BigButton>
 					</>

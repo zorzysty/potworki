@@ -28,6 +28,80 @@ function svgStyle(size: number | string): CSSProperties {
 	}
 }
 
+// Ruchome drobinki artu (iskierki, dym) jako spany HTML NAD svg: animacja
+// wewnątrz SVG nie ma kompozytora i przemalowywała całą scenę co klatkę (połowa
+// kosztu bezczynnej wioski). Współrzędne w jednostkach viewBoxu; animacja liczy
+// się względem punktu (ox, 0) rysunku, jak w SVG.
+interface Mote {
+	cx: number
+	cy: number
+	r: number
+	delay?: string
+	ox?: number // x punktu odniesienia ruchu (jak translate grupy w SVG)
+}
+function Animated({
+	size,
+	minY = 0,
+	w,
+	h,
+	anim,
+	color,
+	motes,
+	children,
+}: {
+	size: number | string
+	minY?: number // viewBox = `0 minY w h`
+	w: number
+	h: number
+	anim: "anim-sparkle" | "anim-smoke"
+	color: string
+	motes: readonly Mote[]
+	children: ReactNode // svg z size="100%"
+}) {
+	const fill = size === "fill"
+	const art = (
+		<span
+			style={{
+				...svgStyle(fill ? `min(100cqw, ${(w / h) * 100}cqh)` : size),
+				position: "relative",
+			}}
+		>
+			{children}
+			<span data-decor className="absolute inset-0 overflow-hidden">
+				{motes.map(({ cx, cy, r, delay, ox = 0 }) => (
+					<span
+						key={cx}
+						className={`${anim} absolute rounded-full`}
+						style={
+							{
+								left: `${((cx - r) / w) * 100}%`,
+								top: `${((cy - r - minY) / h) * 100}%`,
+								width: `${((2 * r) / w) * 100}%`,
+								height: `${((2 * r) / h) * 100}%`,
+								background: color,
+								transformOrigin: `${((r - cx + ox) / (2 * r)) * 100}% ${((r - cy) / (2 * r)) * 100}%`,
+								animationDelay: delay,
+								// 8 jednostek viewBoxu w % własnej wysokości
+								"--rise": `${(-8 / (2 * r)) * 100}%`,
+							} as CSSProperties
+						}
+					/>
+				))}
+			</span>
+		</span>
+	)
+	if (!fill) return art
+	// odpowiednik preserveAspectRatio="meet": największe pudełko o proporcji artu
+	return (
+		<span
+			className="grid h-full w-full place-items-center"
+			style={{ containerType: "size" }}
+		>
+			{art}
+		</span>
+	)
+}
+
 // ---------------------------------------------------------------------------
 // Materiały: [jasny, ciemny] gradient + cień boku + kontur
 // ---------------------------------------------------------------------------
@@ -518,6 +592,13 @@ function Tower({
 // ---------------------------------------------------------------------------
 // Zamek: L1 wieżyczka z bramką · L2 donżon + 2 wieże + mur · L3 złota cytadela
 // ---------------------------------------------------------------------------
+const CITADEL_SPARKS: readonly Mote[] = [
+	{ cx: 46, cy: 50, r: 2.2 },
+	{ cx: 144, cy: 48, r: 1.9, delay: "0.6s" },
+	{ cx: 95, cy: -6, r: 2.4, delay: "1.1s" },
+	{ cx: 16, cy: 84, r: 1.7, delay: "1.6s" },
+	{ cx: 174, cy: 86, r: 1.7, delay: "0.3s" },
+]
 function ZamekArt({ level, size }: { level: number; size: number | string }) {
 	const uid = useId()
 	const gold = level >= 3
@@ -528,272 +609,247 @@ function ZamekArt({ level, size }: { level: number; size: number | string }) {
 	return (
 		// viewBox zaczyna się na y=-16: iglica i proporczyk złotego donżonu
 		// wystają ponad y=0 — bez marginesu szczyt się ucina
-		<svg viewBox="0 -16 190 192" style={svgStyle(size)} aria-hidden="true">
-			<MatDefs uid={uid} names={[mat, "rose", "plum"]} />
-			<GroundShadow
-				cx={95}
-				cy={foot + 3}
-				rx={gold ? 88 : level >= 2 ? 66 : 42}
-			/>
+		<Animated
+			size={size}
+			minY={-16}
+			w={190}
+			h={192}
+			anim="anim-sparkle"
+			color="#ffffff"
+			motes={gold ? CITADEL_SPARKS : []}
+		>
+			<svg viewBox="0 -16 190 192" style={svgStyle("100%")} aria-hidden="true">
+				<MatDefs uid={uid} names={[mat, "rose", "plum"]} />
+				<GroundShadow
+					cx={95}
+					cy={foot + 3}
+					rx={gold ? 88 : level >= 2 ? 66 : 42}
+				/>
 
-			{/* skrajne baszty cytadeli (L3) — za murem */}
-			{gold && (
-				<g>
-					<Tower
-						uid={uid}
-						cx={16}
-						w={24}
-						top={96}
-						bottom={foot}
-						mat={mat}
-						roof="rose"
-						roofH={26}
-						lit={lit}
-					/>
-					<Tower
-						uid={uid}
-						cx={174}
-						w={24}
-						top={96}
-						bottom={foot}
-						mat={mat}
-						roof="rose"
-						roofH={26}
-						lit={lit}
-					/>
-					{/* girlandy proporczyków między basztami */}
-					<path
-						d="M28 88 Q60 104 95 92 Q130 104 162 88"
-						fill="none"
-						stroke="#6b4318"
-						strokeWidth={1.2}
-					/>
-					{[40, 58, 76, 95, 114, 132, 150].map((x, i) => (
-						<path
-							key={x}
-							d={`M${x} ${94 + Math.sin((i / 6) * Math.PI) * 6} l3.5 7 l-7 0 Z`}
-							fill={i % 2 ? "#ff6b9a" : "#ffd95e"}
-							stroke="#a02b55"
-							strokeWidth={0.7}
+				{/* skrajne baszty cytadeli (L3) — za murem */}
+				{gold && (
+					<g>
+						<Tower
+							uid={uid}
+							cx={16}
+							w={24}
+							top={96}
+							bottom={foot}
+							mat={mat}
+							roof="rose"
+							roofH={26}
+							lit={lit}
 						/>
-					))}
-				</g>
-			)}
+						<Tower
+							uid={uid}
+							cx={174}
+							w={24}
+							top={96}
+							bottom={foot}
+							mat={mat}
+							roof="rose"
+							roofH={26}
+							lit={lit}
+						/>
+						{/* girlandy proporczyków między basztami */}
+						<path
+							d="M28 88 Q60 104 95 92 Q130 104 162 88"
+							fill="none"
+							stroke="#6b4318"
+							strokeWidth={1.2}
+						/>
+						{[40, 58, 76, 95, 114, 132, 150].map((x, i) => (
+							<path
+								key={x}
+								d={`M${x} ${94 + Math.sin((i / 6) * Math.PI) * 6} l3.5 7 l-7 0 Z`}
+								fill={i % 2 ? "#ff6b9a" : "#ffd95e"}
+								stroke="#a02b55"
+								strokeWidth={0.7}
+							/>
+						))}
+					</g>
+				)}
 
-			{/* donżon (zawsze) — za wieżami bocznymi */}
-			<Tower
-				uid={uid}
-				cx={95}
-				w={level >= 2 ? 52 : 46}
-				top={gold ? 30 : level >= 2 ? 48 : 66}
-				bottom={foot}
-				mat={mat}
-				roof="rose"
-				roofH={gold ? 44 : 34}
-				flag
-				lit={lit}
-			/>
-			{/* drugie okno donżonu (L2+) */}
-			{level >= 2 && (
-				<ArchWin cx={95} y={gold ? 78 : 92} w={12} lit={lit} line={m.line} />
-			)}
+				{/* donżon (zawsze) — za wieżami bocznymi */}
+				<Tower
+					uid={uid}
+					cx={95}
+					w={level >= 2 ? 52 : 46}
+					top={gold ? 30 : level >= 2 ? 48 : 66}
+					bottom={foot}
+					mat={mat}
+					roof="rose"
+					roofH={gold ? 44 : 34}
+					flag
+					lit={lit}
+				/>
+				{/* drugie okno donżonu (L2+) */}
+				{level >= 2 && (
+					<ArchWin cx={95} y={gold ? 78 : 92} w={12} lit={lit} line={m.line} />
+				)}
 
-			{/* wieże boczne + mur kurtynowy (L2+) */}
-			{level >= 2 && (
+				{/* wieże boczne + mur kurtynowy (L2+) */}
+				{level >= 2 && (
+					<g>
+						<rect
+							x={44}
+							y={118}
+							width={102}
+							height={foot - 118}
+							fill={fillOf(uid, mat)}
+							stroke={m.line}
+							strokeWidth={1.8}
+						/>
+						<Masonry x={44} y={118} w={102} h={foot - 118} color={m.line} />
+						<Crenels
+							x={44}
+							y={118}
+							width={102}
+							fill={fillOf(uid, mat)}
+							line={m.line}
+						/>
+						<Tower
+							uid={uid}
+							cx={46}
+							w={34}
+							top={gold ? 66 : 80}
+							bottom={foot}
+							mat={mat}
+							roof="rose"
+							roofH={30}
+							flag
+							lit={lit}
+						/>
+						<Tower
+							uid={uid}
+							cx={144}
+							w={34}
+							top={gold ? 66 : 80}
+							bottom={foot}
+							mat={mat}
+							roof="rose"
+							roofH={30}
+							flag
+							lit={lit}
+						/>
+					</g>
+				)}
+
+				{/* przedni mur z bramą (zawsze — nawet Wieżyczka ma wejście) */}
 				<g>
 					<rect
-						x={44}
-						y={118}
-						width={102}
-						height={foot - 118}
+						x={level >= 2 ? 60 : 56}
+						y={128}
+						width={level >= 2 ? 70 : 78}
+						height={foot - 128}
 						fill={fillOf(uid, mat)}
 						stroke={m.line}
 						strokeWidth={1.8}
 					/>
-					<Masonry x={44} y={118} w={102} h={foot - 118} color={m.line} />
+					<rect
+						x={level >= 2 ? 112 : 116}
+						y={129}
+						width={level >= 2 ? 17 : 17}
+						height={foot - 130}
+						fill={m.shade}
+						opacity={0.3}
+					/>
+					<Masonry
+						x={level >= 2 ? 60 : 56}
+						y={128}
+						w={level >= 2 ? 70 : 78}
+						h={foot - 128}
+						color={m.line}
+					/>
 					<Crenels
-						x={44}
-						y={118}
-						width={102}
+						x={level >= 2 ? 60 : 56}
+						y={128}
+						width={level >= 2 ? 70 : 78}
 						fill={fillOf(uid, mat)}
 						line={m.line}
 					/>
-					<Tower
-						uid={uid}
-						cx={46}
-						w={34}
-						top={gold ? 66 : 80}
-						bottom={foot}
-						mat={mat}
-						roof="rose"
-						roofH={30}
-						flag
-						lit={lit}
-					/>
-					<Tower
-						uid={uid}
-						cx={144}
-						w={34}
-						top={gold ? 66 : 80}
-						bottom={foot}
-						mat={mat}
-						roof="rose"
-						roofH={30}
-						flag
-						lit={lit}
-					/>
-				</g>
-			)}
-
-			{/* przedni mur z bramą (zawsze — nawet Wieżyczka ma wejście) */}
-			<g>
-				<rect
-					x={level >= 2 ? 60 : 56}
-					y={128}
-					width={level >= 2 ? 70 : 78}
-					height={foot - 128}
-					fill={fillOf(uid, mat)}
-					stroke={m.line}
-					strokeWidth={1.8}
-				/>
-				<rect
-					x={level >= 2 ? 112 : 116}
-					y={129}
-					width={level >= 2 ? 17 : 17}
-					height={foot - 130}
-					fill={m.shade}
-					opacity={0.3}
-				/>
-				<Masonry
-					x={level >= 2 ? 60 : 56}
-					y={128}
-					w={level >= 2 ? 70 : 78}
-					h={foot - 128}
-					color={m.line}
-				/>
-				<Crenels
-					x={level >= 2 ? 60 : 56}
-					y={128}
-					width={level >= 2 ? 70 : 78}
-					fill={fillOf(uid, mat)}
-					line={m.line}
-				/>
-				{/* A shallow stone threshold grounds the gate. */}
-				<path
-					d="M80 166 H110 L115 172 H75 Z"
-					fill={MAT.grey.light}
-					stroke={m.line}
-					strokeWidth={1}
-				/>
-				{/* brama: kamienne obramienie + ciemny łuk + kratownica */}
-				<path
-					d="M77 168 v-20 a18 18 0 0 1 36 0 v20 Z"
-					fill={m.shade}
-					opacity={0.5}
-				/>
-				<path
-					d="M77 166 V150 A18 18 0 0 1 113 150 V166"
-					fill="none"
-					stroke={m.light}
-					strokeWidth={5}
-				/>
-				{[-75, -45, -15, 15, 45, 75].map((angle) => (
+					{/* A shallow stone threshold grounds the gate. */}
 					<path
-						key={angle}
-						d="M95 129 V135"
-						transform={`rotate(${angle} 95 150)`}
+						d="M80 166 H110 L115 172 H75 Z"
+						fill={MAT.grey.light}
 						stroke={m.line}
-						strokeWidth={0.8}
-						opacity={0.6}
+						strokeWidth={1}
 					/>
-				))}
-				<path
-					d="M80 168 v-18 a15 15 0 0 1 30 0 v18 Z"
-					fill="#3b2a6b"
-					stroke={m.line}
-					strokeWidth={1.4}
-				/>
-				<g stroke="#8b7ad8" strokeWidth={1} opacity={0.55}>
-					<line x1={88} y1={140} x2={88} y2={168} />
-					<line x1={95} y1={136} x2={95} y2={168} />
-					<line x1={102} y1={140} x2={102} y2={168} />
-					<line x1={81} y1={150} x2={109} y2={150} />
-					<line x1={81} y1={160} x2={109} y2={160} />
-				</g>
-				{/* pochodnie przy bramie */}
-				<g>
-					<line
-						x1={72}
-						y1={140}
-						x2={72}
-						y2={150}
-						stroke="#6b4318"
-						strokeWidth={1.8}
-						strokeLinecap="round"
+					{/* brama: kamienne obramienie + ciemny łuk + kratownica */}
+					<path
+						d="M77 168 v-20 a18 18 0 0 1 36 0 v20 Z"
+						fill={m.shade}
+						opacity={0.5}
 					/>
-					<line
-						x1={118}
-						y1={140}
-						x2={118}
-						y2={150}
-						stroke="#6b4318"
-						strokeWidth={1.8}
-						strokeLinecap="round"
+					<path
+						d="M77 166 V150 A18 18 0 0 1 113 150 V166"
+						fill="none"
+						stroke={m.light}
+						strokeWidth={5}
 					/>
-					<g data-decor>
-						<circle cx={72} cy={137} r={5} fill="#ffb03d" opacity={0.3} />
-						<circle cx={118} cy={137} r={5} fill="#ffb03d" opacity={0.3} />
+					{[-75, -45, -15, 15, 45, 75].map((angle) => (
+						<path
+							key={angle}
+							d="M95 129 V135"
+							transform={`rotate(${angle} 95 150)`}
+							stroke={m.line}
+							strokeWidth={0.8}
+							opacity={0.6}
+						/>
+					))}
+					<path
+						d="M80 168 v-18 a15 15 0 0 1 30 0 v18 Z"
+						fill="#3b2a6b"
+						stroke={m.line}
+						strokeWidth={1.4}
+					/>
+					<g stroke="#8b7ad8" strokeWidth={1} opacity={0.55}>
+						<line x1={88} y1={140} x2={88} y2={168} />
+						<line x1={95} y1={136} x2={95} y2={168} />
+						<line x1={102} y1={140} x2={102} y2={168} />
+						<line x1={81} y1={150} x2={109} y2={150} />
+						<line x1={81} y1={160} x2={109} y2={160} />
 					</g>
-					<path
-						d="M69.5 140 Q72 130 74.5 140 Z"
-						fill="#ffb03d"
-						stroke="#e0641c"
-						strokeWidth={0.8}
-					/>
-					<path
-						d="M115.5 140 Q118 130 120.5 140 Z"
-						fill="#ffb03d"
-						stroke="#e0641c"
-						strokeWidth={0.8}
-					/>
+					{/* pochodnie przy bramie */}
+					<g>
+						<line
+							x1={72}
+							y1={140}
+							x2={72}
+							y2={150}
+							stroke="#6b4318"
+							strokeWidth={1.8}
+							strokeLinecap="round"
+						/>
+						<line
+							x1={118}
+							y1={140}
+							x2={118}
+							y2={150}
+							stroke="#6b4318"
+							strokeWidth={1.8}
+							strokeLinecap="round"
+						/>
+						<g data-decor>
+							<circle cx={72} cy={137} r={5} fill="#ffb03d" opacity={0.3} />
+							<circle cx={118} cy={137} r={5} fill="#ffb03d" opacity={0.3} />
+						</g>
+						<path
+							d="M69.5 140 Q72 130 74.5 140 Z"
+							fill="#ffb03d"
+							stroke="#e0641c"
+							strokeWidth={0.8}
+						/>
+						<path
+							d="M115.5 140 Q118 130 120.5 140 Z"
+							fill="#ffb03d"
+							stroke="#e0641c"
+							strokeWidth={0.8}
+						/>
+					</g>
 				</g>
-			</g>
-
-			{/* iskierki cytadeli */}
-			{gold && (
-				<g data-decor fill="#ffffff">
-					<circle cx={46} cy={50} r={2.2} className="anim-sparkle" />
-					<circle
-						cx={144}
-						cy={48}
-						r={1.9}
-						className="anim-sparkle"
-						style={{ animationDelay: "0.6s" }}
-					/>
-					<circle
-						cx={95}
-						cy={-6}
-						r={2.4}
-						className="anim-sparkle"
-						style={{ animationDelay: "1.1s" }}
-					/>
-					<circle
-						cx={16}
-						cy={84}
-						r={1.7}
-						className="anim-sparkle"
-						style={{ animationDelay: "1.6s" }}
-					/>
-					<circle
-						cx={174}
-						cy={86}
-						r={1.7}
-						className="anim-sparkle"
-						style={{ animationDelay: "0.3s" }}
-					/>
-				</g>
-			)}
-		</svg>
+			</svg>
+		</Animated>
 	)
 }
 
@@ -807,14 +863,12 @@ function Cottage({
 	lit,
 	timber,
 	roof,
-	smoke,
 }: {
 	uid: string
 	x: number
 	lit: boolean
 	timber: boolean
 	roof: MatName
-	smoke: boolean
 }) {
 	const m = MAT.cream
 	const r = MAT[roof]
@@ -902,18 +956,6 @@ function Cottage({
 				stroke={MAT.grey.line}
 				strokeWidth={1}
 			/>
-			{smoke && (
-				<g data-decor fill="#ffffff" opacity={0.7}>
-					<circle cx={37} cy={18} r={2.5} className="anim-float" />
-					<circle
-						cx={40}
-						cy={11}
-						r={1.8}
-						className="anim-float"
-						style={{ animationDelay: "0.9s" }}
-					/>
-				</g>
-			)}
 			<RoundWin cx={18} cy={49} r={3.4} lit={lit} line={m.line} />
 			<Door cx={11} y={87} w={11} line={m.line} mat="wood" />
 			<rect
@@ -957,50 +999,65 @@ function DomkiArt({ level, size }: { level: number; size: number | string }) {
 	const xs = level === 1 ? [58] : level === 2 ? [24, 92] : [5, 59, 113]
 	const roofs: MatName[] = ["plum", "rose", "teal"]
 	return (
-		<svg viewBox="0 0 170 100" style={svgStyle(size)} aria-hidden="true">
-			<MatDefs uid={uid} names={["cream", "plum", "rose", "teal"]} />
-			<GroundShadow
-				cx={85}
-				cy={95}
-				rx={level === 1 ? 34 : level === 2 ? 60 : 82}
-			/>
-			{/* girlanda nad miasteczkiem (L3) */}
-			{level >= 3 && (
-				<g>
-					<path
-						d="M12 18 V47 M158 18 V39"
-						stroke={MAT.wood.shade}
-						strokeWidth={1.3}
-					/>
-					<path
-						d="M12 18 Q85 34 158 18"
-						stroke="#6b4318"
-						strokeWidth={1.3}
-						fill="none"
-					/>
-					{[24, 48, 72, 96, 120, 144].map((x, i) => (
-						<path
-							key={x}
-							d={`M${x} ${20 + Math.sin((i / 5) * Math.PI) * 6} l4 8 l-9 -1 Z`}
-							fill={i % 2 ? "#ff6b9a" : "#ffd95e"}
-							stroke="#a02b55"
-							strokeWidth={0.8}
-						/>
-					))}
-				</g>
-			)}
-			{xs.map((x, i) => (
-				<Cottage
-					key={x}
-					uid={uid}
-					x={x}
-					lit={i === 0 || level >= 2}
-					timber={level >= 2}
-					roof={roofs[i % 3] ?? "plum"}
-					smoke={level >= 2}
+		<Animated
+			size={size}
+			w={170}
+			h={100}
+			anim="anim-smoke"
+			color="#ffffffb3"
+			motes={
+				level >= 2
+					? xs.flatMap((x) => [
+							{ cx: x + 37, cy: 18, r: 2.5, ox: x },
+							{ cx: x + 40, cy: 11, r: 1.8, delay: "0.9s", ox: x },
+						])
+					: []
+			}
+		>
+			<svg viewBox="0 0 170 100" style={svgStyle("100%")} aria-hidden="true">
+				<MatDefs uid={uid} names={["cream", "plum", "rose", "teal"]} />
+				<GroundShadow
+					cx={85}
+					cy={95}
+					rx={level === 1 ? 34 : level === 2 ? 60 : 82}
 				/>
-			))}
-		</svg>
+				{/* girlanda nad miasteczkiem (L3) */}
+				{level >= 3 && (
+					<g>
+						<path
+							d="M12 18 V47 M158 18 V39"
+							stroke={MAT.wood.shade}
+							strokeWidth={1.3}
+						/>
+						<path
+							d="M12 18 Q85 34 158 18"
+							stroke="#6b4318"
+							strokeWidth={1.3}
+							fill="none"
+						/>
+						{[24, 48, 72, 96, 120, 144].map((x, i) => (
+							<path
+								key={x}
+								d={`M${x} ${20 + Math.sin((i / 5) * Math.PI) * 6} l4 8 l-9 -1 Z`}
+								fill={i % 2 ? "#ff6b9a" : "#ffd95e"}
+								stroke="#a02b55"
+								strokeWidth={0.8}
+							/>
+						))}
+					</g>
+				)}
+				{xs.map((x, i) => (
+					<Cottage
+						key={x}
+						uid={uid}
+						x={x}
+						lit={i === 0 || level >= 2}
+						timber={level >= 2}
+						roof={roofs[i % 3] ?? "plum"}
+					/>
+				))}
+			</svg>
+		</Animated>
 	)
 }
 

@@ -37,13 +37,13 @@ export type SheetView =
 // i zaproszenie do gry (motywacja, nie porażka).
 function ProgressChip({ have, cost }: { have: number; cost: number }) {
 	return (
-		<div className="flex w-full flex-col items-center gap-1 rounded-3xl bg-violet-50 px-6 py-3">
-			<div className="text-xl font-extrabold text-grape-dark">
+		<div className="village-savings">
+			<div>
 				✨ {have}/{cost} — graj dalej!
 			</div>
-			<div className="h-2.5 w-full overflow-hidden rounded-full bg-white">
+			<div className="village-savings-track">
 				<div
-					className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-400 transition-[width]"
+					className="village-savings-fill"
 					style={{ width: `${Math.min(100, (have / cost) * 100)}%` }}
 				/>
 			</div>
@@ -72,30 +72,28 @@ function CosmeticRow({
 		<div className="village-stock-row">
 			<div
 				className={`flex w-16 shrink-0 justify-center ${
-					unlocked ? "" : "opacity-35 grayscale"
+					unlocked ? "" : "opacity-50"
 				}`}
 			>
 				<CosmeticArt id={def.id} size={40} />
 			</div>
-			<div className="flex-1 text-left text-lg font-extrabold text-grape-dark">
+			<div className="flex-1 text-left text-lg leading-tight font-extrabold text-grape-dark">
 				{def.name}
 			</div>
 			{owned ? (
 				<div className="text-2xl">✅</div>
 			) : !unlocked ? (
-				<div className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-sm font-extrabold text-grape-dark">
-					Ulepsz Sklepik! 🔒
-				</div>
+				<div className="village-cost">Ulepsz Sklepik! 🔒</div>
 			) : affordable ? (
 				<button
 					type="button"
 					onClick={() => onBuy(def.id)}
-					className="touch-manipulation whitespace-nowrap rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-4 py-2 text-base font-extrabold text-white shadow active:scale-95"
+					className="village-buy"
 				>
 					Kup! ✨{def.cost}
 				</button>
 			) : (
-				<div className="rounded-full bg-white px-3 py-1 text-base font-extrabold text-slate-400">
+				<div className="village-cost">
 					✨{Math.min(iskierki, def.cost)}/{def.cost}
 				</div>
 			)}
@@ -127,9 +125,7 @@ function SklepikStock({
 	)
 	return (
 		<div className="village-stock">
-			<div className="text-sm font-extrabold uppercase tracking-wide text-slate-400">
-				Na półkach
-			</div>
+			<div className="village-shelf-title">Na półkach</div>
 			<div
 				className="village-stock-tabs"
 				role="group"
@@ -149,7 +145,7 @@ function SklepikStock({
 			</div>
 			{justBought && (
 				// podpowiedź po zakupie
-				<div className="anim-pop rounded-2xl bg-amber-50 px-4 py-2 text-center text-sm font-extrabold text-amber-600">
+				<div className="anim-pop village-stock-hint">
 					Załóż w Moich Potworkach → Ubierz 🎩
 				</div>
 			)}
@@ -200,7 +196,7 @@ function BuildingDetail({
 			<div className="text-3xl font-extrabold text-grape-dark">
 				{def.levelNames[showLevel - 1]}
 			</div>
-			<div className="rounded-full bg-violet-100 px-4 py-1 text-sm font-extrabold text-grape-dark">
+			<div className="village-level">
 				poziom {level}/{MAX_BUILDING_LEVEL}
 			</div>
 
@@ -215,9 +211,7 @@ function BuildingDetail({
 			</div>
 
 			{maxed ? (
-				<div className="rounded-3xl bg-gradient-to-r from-amber-300 to-orange-400 px-6 py-3 text-xl font-extrabold text-white shadow">
-					Maksymalny poziom! 🏆
-				</div>
+				<div className="village-maxed">Maksymalny poziom! 🏆</div>
 			) : cost !== null && iskierki >= cost ? (
 				<BigButton
 					onClick={() => onBuild(id)}
@@ -232,11 +226,8 @@ function BuildingDetail({
 						<button
 							type="button"
 							onClick={() => onSetGoal(isGoal ? null : id)}
-							className={`touch-manipulation rounded-full px-5 py-2.5 text-lg font-extrabold shadow active:scale-95 ${
-								isGoal
-									? "bg-gradient-to-r from-amber-300 to-orange-400 text-white"
-									: "bg-white text-grape-dark ring-2 ring-violet-200"
-							}`}
+							aria-pressed={isGoal}
+							className="village-goal-toggle"
 						>
 							{isGoal ? "To mój cel! ⭐" : "Mój cel! ⭐"}
 						</button>
@@ -296,7 +287,7 @@ function BuildingRow({
 					}
 					{village.goalId === id && " ⭐"}
 				</div>
-				<div className="text-xs font-bold text-slate-400">
+				<div className="text-sm font-bold text-slate-400">
 					poziom {level}/{MAX_BUILDING_LEVEL}
 				</div>
 			</div>
@@ -304,13 +295,7 @@ function BuildingRow({
 				<div className="text-2xl">🏆</div>
 			) : (
 				cost !== null && (
-					<div
-						className={`rounded-full px-3 py-1 text-base font-extrabold ${
-							iskierki >= cost
-								? "bg-gradient-to-r from-amber-300 to-orange-400 text-white"
-								: "bg-white text-slate-400"
-						}`}
-					>
+					<div className="village-cost" data-affordable={iskierki >= cost}>
 						✨{cost}
 					</div>
 				)
@@ -348,21 +333,17 @@ function DecorationRow({
 			<div className="w-16 shrink-0">
 				<DecorationArt id={id} />
 			</div>
-			<div className="flex-1 text-left text-lg font-extrabold text-grape-dark">
+			<div className="flex-1 text-left text-lg leading-tight font-extrabold text-grape-dark">
 				{def.name}
 			</div>
 			{owned ? (
 				<div className="text-2xl">✅</div>
 			) : affordable ? (
-				<button
-					type="button"
-					onClick={() => onBuy(id)}
-					className="touch-manipulation rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-4 py-2 text-base font-extrabold text-white shadow active:scale-95"
-				>
+				<button type="button" onClick={() => onBuy(id)} className="village-buy">
 					Kup! ✨{def.cost}
 				</button>
 			) : (
-				<div className="rounded-full bg-white px-3 py-1 text-base font-extrabold text-slate-400">
+				<div className="village-cost">
 					✨{Math.min(iskierki, def.cost)}/{def.cost}
 				</div>
 			)}
@@ -439,9 +420,7 @@ export function BuildSheet({
 						/>
 					) : (
 						<div className="village-building-list">
-							<div className="text-sm font-extrabold uppercase tracking-wide text-slate-400">
-								Budynki
-							</div>
+							<div className="village-shelf-title">Budynki</div>
 							{BUILDINGS.map((b) => (
 								<BuildingRow
 									key={b.id}
@@ -451,9 +430,7 @@ export function BuildSheet({
 									onOpen={onOpenBuilding}
 								/>
 							))}
-							<div className="mt-2 text-sm font-extrabold uppercase tracking-wide text-slate-400">
-								Dekoracje
-							</div>
+							<div className="village-shelf-title">Dekoracje</div>
 							{DECORATIONS.map((d) => (
 								<DecorationRow
 									key={d.id}

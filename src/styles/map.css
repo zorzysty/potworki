@@ -1,0 +1,309 @@
+/* World map: a vertical island trail sized for a phone. */
+.app-map {
+	background:
+		radial-gradient(ellipse at 50% 0, #e7e1f0 0, transparent 650px),
+		linear-gradient(180deg, #dfebee, #e0efeb 65%, #cee5e4);
+}
+.world-map {
+	isolation: isolate;
+	color: var(--ink);
+}
+.map-header {
+	position: relative;
+	z-index: 10;
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr) 64px;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+.map-header h1 {
+	text-align: center;
+	line-height: 1.1;
+	font-size: 26px;
+	color: var(--ink);
+}
+/* wspólny z CatalogHeader i Wioską */
+.map-back,
+.map-header > span > button {
+	width: 64px;
+	height: 64px;
+	border-radius: 22px;
+	background: var(--paper);
+	color: var(--ink);
+	box-shadow: 0 5px 0 var(--lip);
+}
+.map-back:active,
+.map-header > span > button:active {
+	transform: translateY(4px);
+	scale: 1;
+	box-shadow: 0 1px 0 var(--lip);
+}
+.map-header > span {
+	justify-self: end;
+}
+.map-header > span > button {
+	font-size: 26px;
+}
+.map-future {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin: 0 0 12px;
+	color: #535c74;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+.map-future svg {
+	width: 40px;
+	height: 34px;
+	flex-shrink: 0;
+}
+
+/* ---------- aktualna brama: punkt kulminacyjny ---------- */
+.map-frontier {
+	border-radius: 32px;
+	background: var(--paper);
+	/* złota rama jak na skarbie; cień statyczny */
+	box-shadow:
+		0 0 0 5px #f1dba8,
+		0 11px 0 4px var(--sun-lip);
+	margin: 5px 5px 14px;
+}
+.map-portal-scene {
+	position: relative;
+	display: flex;
+	align-items: end;
+	justify-content: center;
+	height: 248px;
+	padding-bottom: 14px;
+	border-radius: 32px 32px 0 0;
+	background: linear-gradient(180deg, #3b3566, #655589 75%, #8b7aa8);
+	isolation: isolate;
+}
+.map-portal-art {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: inherit;
+	z-index: -1;
+}
+.map-portal {
+	position: relative;
+}
+.map-gate-details {
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 16px 22px;
+}
+.map-crystal-count {
+	color: var(--sun-ink);
+	font-size: 20px;
+	line-height: 1.2;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.map-crystal-meter {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+}
+.map-crystal-meter svg {
+	width: 30px;
+	height: 35px;
+	fill: #eae5f1;
+	stroke: #b4aacb;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}
+.map-crystal-meter svg[data-lit="true"] {
+	fill: #edcb7f;
+	stroke: #ad8050;
+}
+.map-crystal-meter svg[data-lit="true"] path + path {
+	stroke: #fff1ba;
+}
+.map-gate-hint {
+	max-width: 320px;
+	color: var(--ink-soft);
+	font-size: 15px;
+	line-height: 1.3;
+	text-align: center;
+	text-wrap: balance;
+	font-weight: 700;
+}
+.map-play {
+	min-height: 68px;
+	margin-top: 4px;
+	padding: 6px 8px;
+	border-radius: 24px;
+	font-size: 23px;
+}
+
+/* ---------- szlak ---------- */
+.map-trail {
+	position: relative;
+	z-index: -1;
+	height: auto;
+	aspect-ratio: 8 / 1;
+	overflow: visible;
+	fill: none;
+	stroke-linecap: round;
+}
+.map-road-edge {
+	stroke: #916e57;
+	stroke-width: 30;
+}
+.map-road {
+	stroke: #f5e4bf;
+	stroke-width: 21;
+}
+.map-road-line {
+	stroke: #c8a177;
+	stroke-width: 4;
+	stroke-dasharray: 9 13;
+}
+
+/* ---------- krainy ---------- */
+.map-island {
+	--land: #e0f2e6;
+	--land-lip: #5e8672;
+	width: 90%;
+	overflow: hidden;
+	border: 4px solid var(--land);
+	border-radius: var(--radius-card);
+	background: var(--land);
+	box-shadow: 0 6px 0 var(--land-lip);
+}
+.map-island[data-stage="1"] {
+	--land: #f8ebd3;
+	--land-lip: #a47d5c;
+}
+.map-island[data-stage="2"] {
+	--land: #e8f3da;
+	--land-lip: #628666;
+}
+.map-island[data-stage="3"] {
+	--land: #f9f0c9;
+	--land-lip: #a88156;
+}
+.map-island[data-stage="4"] {
+	--land: #dbd8ed;
+	--land-lip: #4a4876;
+}
+.map-island[data-stage="5"] {
+	--land: #f5e5ee;
+	--land-lip: #9a728e;
+}
+.map-island[data-stage="6"] {
+	--land: #e6dff1;
+	--land-lip: #695a92;
+}
+.map-island-left {
+	align-self: flex-start;
+}
+.map-island-right {
+	align-self: flex-end;
+}
+.map-island-scene {
+	position: relative;
+}
+.map-island-art {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 23px 23px 0 0;
+}
+.map-guardian {
+	position: absolute;
+	left: 62%;
+	bottom: 20%;
+	display: flex;
+	align-items: end;
+	justify-content: center;
+	width: 78px;
+}
+.map-guardian::after {
+	content: "";
+	position: absolute;
+	z-index: 0;
+	bottom: -2px;
+	width: 56px;
+	height: 9px;
+	border-radius: 50%;
+	background: #2a284a40;
+}
+.map-guardian > * {
+	position: relative;
+	z-index: 1;
+}
+.map-island-caption {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 10px;
+	padding: 9px 12px 10px;
+}
+.map-conquered {
+	border-radius: 999px;
+	background: var(--leaf-lip);
+	padding: 2px 12px;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+
+/* ---------- most i finał ---------- */
+.map-bridge {
+	border-radius: var(--radius-card);
+	background: linear-gradient(180deg, #daeff3, #90bfcc 60%, #618ba1);
+	box-shadow: 0 6px 0 #456578;
+}
+.map-bridge-name {
+	border-radius: 999px;
+	background: var(--paper);
+	padding: 3px 14px;
+	color: #334c57;
+	font-size: 16px;
+	font-weight: 800;
+}
+.map-complete {
+	margin-bottom: 8px;
+	border-radius: 32px;
+	background: radial-gradient(ellipse at top, #faf3cf, #f1cb7e 85%);
+	color: var(--sun-ink);
+	box-shadow: 0 7px 0 var(--sun-lip);
+}
+@media (max-width: 370px) {
+	.world-map {
+		padding-inline: 12px;
+	}
+	.map-header {
+		gap: 4px;
+	}
+	.map-header h1 {
+		font-size: 23px;
+	}
+	.map-future {
+		font-size: 14px;
+	}
+	.map-gate-details {
+		padding-inline: 12px;
+	}
+	.map-crystal-meter svg {
+		width: 27px;
+	}
+	.map-play {
+		font-size: 21px;
+	}
+	.map-island-caption h2 {
+		font-size: 16px;
+	}
+}

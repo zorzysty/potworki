@@ -1,13 +1,13 @@
 // Lightweight, offline vector scenery. Stage selects only the artwork;
 // unlocks, region names and guardians remain owned by the game catalog.
 const PALETTES = [
-	["#ccece2", "#8bd4ac", "#4c997f"],
-	["#f9e8bf", "#ebc883", "#bb8e5f"],
-	["#dceecb", "#a5d47f", "#629b68"],
-	["#faeabb", "#e7c46c", "#bd944d"],
-	["#565080", "#aaa0d8", "#706699"],
-	["#efe0f0", "#b9b0e4", "#8b80b1"],
-	["#dcd7f2", "#b5a0dc", "#846baf"],
+	["#c1e3dc", "#94c7a5", "#5e8672"],
+	["#f1d6ab", "#e4c28b", "#a47d5c"],
+	["#d1e8ba", "#9dc58d", "#628666"],
+	["#f3e0a1", "#e3c380", "#a88156"],
+	["#3c3b64", "#a29cc9", "#625c8b"],
+	["#eccede", "#bfb1da", "#7f74a7"],
+	["#c9bbe1", "#a393c9", "#695a92"],
 ] as const
 
 function Tree({
@@ -262,36 +262,50 @@ export function MapPortalArt() {
 			preserveAspectRatio="xMidYMax slice"
 			aria-hidden="true"
 		>
-			<circle cx="180" cy="98" r="85" fill="#d9c5ff" opacity=".08" />
-			<circle
-				cx="180"
-				cy="98"
-				r="66"
-				fill="none"
-				stroke="#d9c5ff"
-				strokeDasharray="2 10"
-				opacity=".22"
+			<radialGradient id="portal-glow">
+				<stop offset="0" stopColor="#f3e0ee" stopOpacity=".9" />
+				<stop offset=".5" stopColor="#c3a0d8" stopOpacity=".45" />
+				<stop offset="1" stopColor="#9a83ca" stopOpacity="0" />
+			</radialGradient>
+			{/* smugi światła zza bramy */}
+			<path
+				d="M180 110 20-20h60Zm0 0L130-20h36Zm0 0 14-130h36Zm0 0L280-20h60Zm0 0L-20 40v44Zm0 0 200-70v44Z"
+				fill="#dac3e6"
+				opacity=".16"
 			/>
 			<g fill="#ffe6a8">
-				<path d="m45 48 2-7 2 7 7 2-7 2-2 7-2-7-7-2Zm261-13 2-7 2 7 7 2-7 2-2 7-2-7-7-2Z" />
-				<circle cx="76" cy="94" r="2" />
-				<circle cx="289" cy="111" r="2" />
-				<circle cx="252" cy="22" r="2" />
+				<path d="m45 48 2-7 2 7 7 2-7 2-2 7-2-7-7-2Zm261-13 2-7 2 7 7 2-7 2-2 7-2-7-7-2ZM92 26l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" />
+				<circle cx="66" cy="94" r="2" />
+				<circle cx="299" cy="91" r="2" />
+				<circle cx="262" cy="22" r="2" />
+				<circle cx="24" cy="78" r="2" />
+				<circle cx="340" cy="66" r="2" />
 			</g>
 			<path
 				d="m0 178 41-62 49 66 36-38 55 56 65-57 36 28 46-79 32 49v79H0Z"
-				fill="#716a9a"
+				fill="#7769a8"
 			/>
-			<path d="m307 127 21-35 17 26-15-7Z" fill="#b9afce" />
-			<path d="M0 206q97-37 180 2t180-11v23H0Z" fill="#4b507a" />
-			<ellipse cx="180" cy="211" rx="112" ry="17" fill="#313554" />
-			<ellipse cx="180" cy="204" rx="112" ry="15" fill="#91c9c1" />
 			<path
-				d="M69 205q111 24 222 0"
+				d="m27 137 14-21 17 23-9 6-8-7-7 6Zm281-15 20-30 17 26-8 6-9-8-10 9Z"
+				fill="#ece1f2"
+			/>
+			<circle cx="180" cy="120" r="118" fill="url(#portal-glow)" />
+			<path d="M0 198q97-27 180-8t180-7v37H0Z" fill="#484174" />
+			<g>
+				<Tree x={26} y={176} color="#6f979a" />
+				<Tree x={330} y={172} color="#6f979a" />
+				<Tree x={300} y={184} color="#63888f" />
+			</g>
+			<path d="M0 208q180-22 360 0v12H0Z" fill="#70a38f" />
+			<path
+				d="M0 208q180-22 360 0"
 				fill="none"
-				stroke="#65a5a3"
+				stroke="#b7e4c8"
 				strokeWidth="3"
 			/>
+			{/* droga wchodzi prosto pod łuk */}
+			<path d="M152 198h56l22 24H130Z" fill="#f5e4bf" />
+			<path d="m148 212 64 0m-54-7h44" stroke="#d2b48b" strokeWidth="2" />
 		</svg>
 	)
 }

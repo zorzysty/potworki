@@ -1,4 +1,3 @@
-import confetti from "canvas-confetti"
 import {
 	type CSSProperties,
 	type MouseEvent,
@@ -10,6 +9,7 @@ import {
 } from "react"
 import { BigButton } from "../components/BigButton"
 import { CatalogHeader } from "../components/CatalogHeader"
+import { confetti } from "../components/confetti"
 import { GoalProgressBar } from "../components/GoalProgressBar"
 import { MonsterStage } from "../components/MonsterStage"
 import { SparkWallet } from "../components/SparkWallet"
@@ -400,8 +400,11 @@ export function VillageScreen() {
 		sceneObserver.current = null
 		if (!el) return
 		const update = () => {
-			if (el.clientWidth && el.clientHeight)
-				setScene({ w: el.clientWidth, h: el.clientHeight })
+			const w = el.clientWidth
+			const h = el.clientHeight
+			// observer zawsze strzela zaraz po podpięciu — ten sam rozmiar nie
+			// może dać nowego obiektu, bo renderowałby całą scenę drugi raz
+			if (w && h) setScene((s) => (s?.w === w && s.h === h ? s : { w, h }))
 		}
 		update()
 		const ro = new ResizeObserver(update)

@@ -34,10 +34,10 @@ export function MemoryBoard({ round }: { round: RoundState }) {
 	}, [lastMatched, paused, hideCards])
 
 	return (
-		<div className="play-memory relative w-full">
+		<div className="play-memory">
 			{/* wiersz podpowiedzi: przez 2 s po parze zamienia się w „+N ⭐" (ten sam
 			    slot — dymek nie nachodzi ani na tekst, ani na karty) */}
-			<div className="mb-2 flex h-12 items-center justify-center text-center text-lg font-extrabold text-grape-dark">
+			<div className="play-memory-hint">
 				{lastMatched ? (
 					<AnswerReward
 						key={matched.length}
@@ -85,7 +85,7 @@ export function MemoryBoard({ round }: { round: RoundState }) {
 							>
 								{/* rewers: kafelek obrazka — potworek rozciągnięty na 4 kolumny
 								    i wyśrodkowany w 5 rzędach, przesunięty o pozycję karty */}
-								<div className="play-memory-back memory-face overflow-hidden rounded-xl bg-gradient-to-br from-violet-200 to-fuchsia-200 shadow-md ring-2 ring-white/70">
+								<div className="play-memory-back memory-face overflow-hidden">
 									<MonsterStage
 										id={pictureId}
 										size="100%"
@@ -101,12 +101,13 @@ export function MemoryBoard({ round }: { round: RoundState }) {
 								</div>
 								{/* awers: działanie albo liczba */}
 								<div
-									className={`play-memory-front memory-face memory-front flex items-center justify-center whitespace-nowrap rounded-xl border-4 px-1 font-extrabold text-slate-700 shadow-md ${
+									data-value={card.expr === null}
+									className={`play-memory-front memory-face memory-front flex items-center justify-center whitespace-nowrap font-extrabold ${
 										card.expr === null
-											? "border-sunny bg-amber-50 text-3xl sm:text-4xl"
+											? "text-3xl sm:text-4xl"
 											: card.expr.length > 6
-												? "border-violet-200 bg-white text-base sm:text-2xl"
-												: "border-violet-200 bg-white text-xl sm:text-2xl"
+												? "text-base sm:text-2xl"
+												: "text-xl sm:text-2xl"
 									}`}
 								>
 									{card.expr ?? card.value}

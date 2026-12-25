@@ -29,7 +29,7 @@ export interface CosmeticDef {
 	tier: 1 | 2 | 3 // dostępny gdy poziom sklepiku >= tier
 	cost: number
 	// Pola ramek (slot "frame", plan 014) — oprawa karty kolekcjonerskiej:
-	// cardClasses podstawia się za CARD_THEME[rarity].card na kontenerze modala
+	// cardClasses podstawia się za paletę rzadkości karty na kontenerze modala
 	// ORAZ za rzadkościowy kolor krawędzi kafla siatki (statycznie, bez anim-glow;
 	// rzadkość zostaje czytelna przez wstążkę RARITY_META.badge na karcie),
 	// cornerEmoji to opcjonalne emoji w GÓRNYCH rogach okna z artem.

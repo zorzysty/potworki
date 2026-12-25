@@ -32,27 +32,27 @@ export function AchievementToast() {
 	const tier = TIER_META[def.difficulty]
 
 	return (
-		<div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-3">
+		<div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-[60] flex justify-center px-3">
 			<button
 				key={currentId}
 				type="button"
 				onClick={() => goTo("achievements")}
-				className={`anim-toast-in pointer-events-auto flex max-w-sm touch-manipulation items-center gap-3 rounded-2xl border-4 bg-white/95 px-4 py-3 text-left shadow-2xl backdrop-blur transition-transform active:scale-95 ${tier.border}`}
+				className="achievement-toast anim-toast-in"
 			>
-				<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-3xl">
+				<div
+					className={`achievement-toast-icon bg-gradient-to-br ${tier.tint}`}
+				>
 					{def.icon}
 				</div>
-				<div className="flex min-w-0 flex-col">
-					<div className="text-xs font-extrabold uppercase tracking-wide text-amber-500">
+				<div className="min-w-0 flex-1">
+					<div className="achievement-toast-kicker">
 						🏅 Osiągnięcie zdobyte!
 					</div>
-					<div className="truncate text-lg font-extrabold leading-tight text-slate-700">
+					<div className="truncate text-base font-extrabold leading-tight">
 						{def.title}
 					</div>
 				</div>
-				<div
-					className={`ml-1 shrink-0 rounded-full px-2.5 py-1 text-sm font-extrabold ${tier.badge}`}
-				>
+				<div className={`achievement-reward ${tier.badge}`}>
 					✨ {REWARD_BY_DIFFICULTY[def.difficulty]}
 				</div>
 			</button>

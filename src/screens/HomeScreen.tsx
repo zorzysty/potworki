@@ -103,12 +103,10 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				)}
 
 				{collection.isCollectionComplete(ownedMonsters) && (
-					<div className="anim-pop rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-5 py-2 text-xl font-extrabold text-white shadow-lg">
-						🏆 Mistrzyni Kolekcji!
-					</div>
+					<div className="home-champion anim-pop">🏆 Mistrzyni Kolekcji!</div>
 				)}
 
-				<div className="home-hero-monsters flex items-end justify-center gap-6">
+				<div className="home-hero-monsters">
 					{companionPresent ? (
 						<Companion size={150} />
 					) : newestOwned !== undefined ? (
@@ -125,7 +123,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 								onClick={() => goTo("collection")}
 								className="touch-manipulation flex flex-col items-center active:scale-95"
 							>
-								<div className="anim-glow rounded-3xl border-4 border-amber-300 bg-white/60 p-2">
+								<div className="anim-glow rounded-3xl border-4 border-amber-300 bg-white/80 p-1.5">
 									<MonsterSvg
 										id={dreamMonsterId}
 										size={84}
@@ -133,7 +131,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 										className="monster-silhouette"
 									/>
 								</div>
-								<div className="mt-1 text-sm font-extrabold text-amber-500">
+								<div className="mt-1 rounded-full bg-[var(--paper)] px-2 text-sm font-extrabold text-[var(--sun-ink)]">
 									Wymarzony ✨
 								</div>
 							</button>
@@ -154,7 +152,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					<button
 						type="button"
 						onClick={() => goTo("collection")}
-						className="anim-fade-up -mt-1 touch-manipulation rounded-full bg-white/70 px-4 py-1 text-sm font-extrabold text-grape-dark shadow active:scale-95"
+						className="home-pick-friend anim-fade-up touch-manipulation"
 					>
 						Wybierz swojego przyjaciela 💛
 					</button>
@@ -162,47 +160,44 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 			</section>
 			<section className="home-play" aria-label="Wybierz zabawę">
 				<div className="relative w-full max-w-xs">
-					<div className="home-modes flex flex-col gap-2">
+					<div className="home-modes">
 						{/* etykiety trybów — tokeny mult/div/gap/pairs są KODEM i nie zmieniają się
 					    (persystowane w jajkach). Rząd 1: bazowe widoki faktu; rząd 2: nowe
 					    zabawy odblokowywane bramami (MODE_UNLOCK_STAGE) — zamknięta to
 					    zajawka z chipem 🔒, nie wyszarzony przycisk */}
-						{/* etykiety NIGDY nie łamią się na dwie linie: rząd z trzema zabawami
-					    dostaje mniejszy font, a kolumny rosną z treścią (flex-auto), nie po równo — inaczej „> Porównywanie" wchodziło pod zaznaczony przycisk */}
-						{MODE_ROWS.map((row, r) => (
-							<div
-								key={row[0]}
-								className={`flex gap-1.5 ${r > 0 ? "text-sm" : "text-base"}`}
-							>
-								{row.map((value) =>
-									modeUnlocked(value, unlockedStage) ? (
+						{/* symbol i nazwa to ta sama etykieta MODE_LABELS, tylko rozłożona na
+					    plakietkę i podpis; „ " między nimi zostaje dla czytnika i testów */}
+						{MODE_ROWS.map((row) => (
+							<div key={row[0]} className="home-mode-row">
+								{row.map((value) => {
+									const [symbol, name] = MODE_LABELS[value].split(" ")
+									const label = (
+										<>
+											<span className="home-mode-symbol" data-mode={value}>
+												{symbol}
+											</span>{" "}
+											<span className="whitespace-nowrap">{name}</span>
+										</>
+									)
+									return modeUnlocked(value, unlockedStage) ? (
 										<button
 											key={value}
 											type="button"
 											onClick={() => setMode(value)}
 											aria-pressed={mode === value}
-											className={`home-mode min-h-16 min-w-0 flex-auto touch-manipulation whitespace-nowrap rounded-2xl px-1 py-3 font-extrabold transition-transform active:scale-95 ${
-												mode === value
-													? "bg-gradient-to-b from-grape to-grape-dark text-white shadow-md"
-													: "text-grape-dark"
-											}`}
+											className="home-mode touch-manipulation"
 										>
-											{MODE_LABELS[value]}
+											{label}
 										</button>
 									) : (
-										<div
-											key={value}
-											className="home-mode home-mode-locked flex min-h-16 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-2 font-extrabold text-grape-dark"
-										>
-											<span className="whitespace-nowrap">
-												{MODE_LABELS[value]}
-											</span>
-											<span className="rounded-full bg-white/80 whitespace-nowrap px-1.5 py-0.5 text-[11px] font-bold text-slate-500">
+										<div key={value} className="home-mode home-mode-locked">
+											{label}
+											<span className="home-mode-lock">
 												🔒 za bramą ×{STAGES[MODE_UNLOCK_STAGE[value]]?.[0]}
 											</span>
 										</div>
-									),
-								)}
+									)
+								})}
 							</div>
 						))}
 					</div>
@@ -216,10 +211,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					</div>
 				</div>
 
-				<BigButton
-					onClick={startRound}
-					className="home-start w-full max-w-xs py-6 text-4xl"
-				>
+				<BigButton onClick={startRound} className="home-start w-full max-w-xs">
 					Graj! 🚀
 				</BigButton>
 			</section>
@@ -228,7 +220,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				<button
 					type="button"
 					onClick={startVisitRound}
-					className="anim-fade-up touch-manipulation flex w-full max-w-xs items-center gap-3 rounded-3xl bg-white/80 px-4 py-3 text-left shadow-md active:scale-95"
+					className="home-card anim-fade-up touch-manipulation flex w-full max-w-xs items-center gap-3 px-4 py-3 text-left"
 				>
 					<MonsterStage
 						id={visitRegion.guardianId}
@@ -237,15 +229,15 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					/>
 					<div className="min-w-0 flex-1">
 						{/* teksty zaproszenia Strażnika */}
-						<div className="text-base font-extrabold leading-tight text-grape-dark">
+						<div className="text-base font-extrabold leading-tight">
 							Strażnik {visitRegion.nameGenitive} zaprasza cię w odwiedziny!{" "}
 							{visitRegion.emoji}
 						</div>
-						<div className="mt-0.5 text-sm font-bold text-slate-500">
+						<div className="mt-0.5 text-sm font-bold text-[var(--ink-soft)]">
 							Tabliczka ×{visitRegion.factor} — w nagrodę +{VISIT_BONUS} ✨
 						</div>
 						{!guardianOwned && (
-							<div className="text-xs font-bold text-slate-400">
+							<div className="text-[13px] font-bold text-[var(--ink-soft)]">
 								Poznasz go, gdy go wyklujesz!
 							</div>
 						)}
@@ -260,7 +252,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				<button
 					type="button"
 					onClick={() => goTo("hatch")}
-					className="touch-manipulation flex min-h-16 w-full max-w-xs select-none items-center justify-center gap-3 rounded-3xl border-b-4 border-orange-500 bg-gradient-to-b from-amber-300 to-orange-400 px-5 py-3 text-2xl font-extrabold text-white shadow-lg shadow-orange-300/40 transition-transform active:scale-95"
+					className="home-card home-hatch touch-manipulation flex w-full max-w-xs select-none items-center justify-center gap-3 px-5 text-2xl font-extrabold"
 				>
 					<div
 						className="anim-wobble"
@@ -273,7 +265,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					</div>
 					<span>Wykluj jajko!</span>
 					{pendingEggs.length > 1 && (
-						<span className="rounded-full bg-white/90 px-3 py-0.5 text-lg text-orange-500">
+						<span className="rounded-full bg-[var(--paper)] px-3 py-0.5 text-lg tabular-nums">
 							{pendingEggs.length}
 						</span>
 					)}
@@ -284,14 +276,14 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				<button
 					type="button"
 					onClick={() => setExpeditionOpen(true)}
-					className="touch-manipulation flex min-h-16 w-full max-w-xs items-center gap-2 rounded-3xl bg-white/80 px-4 py-2 shadow-md active:scale-95"
+					className="home-card touch-manipulation flex w-full max-w-xs items-center gap-2 px-4 py-2"
 				>
 					<span className="text-xl">🎒</span>
 					{/* chip postępu wyprawy */}
-					<span className="truncate text-sm font-extrabold text-grape-dark">
+					<span className="truncate text-base font-extrabold">
 						{travelerName}: {trip.done}/{trip.total} rund
 					</span>
-					<span className="h-2 min-w-8 flex-1 overflow-hidden rounded-full bg-slate-200">
+					<span className="home-bar h-3 min-w-8">
 						<span
 							className="block h-full rounded-full bg-gradient-to-r from-emerald-300 to-emerald-400 transition-[width]"
 							style={{ width: `${(trip.done / trip.total) * 100}%` }}
@@ -308,14 +300,14 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 						className="home-destination home-destination-collection w-full"
 					>
 						<HomeArt kind="collection" />
-						<div>
+						<div className="home-destination-label">
 							Moje Potworki 👾 {ownedCount}/{MONSTER_COUNT}
 						</div>
 						{/* stały status fragmentów jajka (🪺 + pasek + x/y) — zawsze
 					    widoczny, także gdy jajka już czekają w gnieździe */}
-						<div className="mt-1.5 flex items-center gap-2">
+						<div className="home-egg-status">
 							<span className="text-base leading-none">🪺</span>
-							<span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+							<span className="home-bar h-2.5">
 								<span
 									className="block h-full rounded-full bg-amber-400 transition-[width]"
 									style={{
@@ -323,7 +315,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 									}}
 								/>
 							</span>
-							<span className="text-xs font-bold text-slate-400">
+							<span className="text-[13px] font-extrabold leading-none tabular-nums">
 								{Math.min(eggFragments, eggThreshold)}/{eggThreshold}
 							</span>
 						</div>
@@ -344,10 +336,10 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 						className="home-destination home-destination-village w-full"
 					>
 						<HomeArt kind="village" />
-						Wioska 🏡
+						<span className="home-destination-label">Wioska 🏡</span>
 					</BigButton>
 					{canBuild && (
-						<div className="anim-pop absolute -right-2 -top-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-3 py-0.5 text-sm font-extrabold text-white shadow-lg">
+						<div className="home-badge home-badge-build anim-pop">
 							✨ stać cię na budowę!
 						</div>
 					)}
@@ -360,12 +352,12 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 						className="home-destination home-destination-map w-full"
 					>
 						<HomeArt kind="map" />
-						Mapa Świata {allGatesOpen ? "👑" : "🗺️"}
+						<span className="home-destination-label">
+							Mapa Świata {allGatesOpen ? "👑" : "🗺️"}
+						</span>
 					</BigButton>
 					{hasNewGate && (
-						<div className="anim-pop absolute -right-2 -top-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-3 py-0.5 text-sm font-extrabold text-white shadow-lg">
-							✨ nowa brama!
-						</div>
+						<div className="home-badge anim-pop">✨ nowa brama!</div>
 					)}
 				</div>
 
@@ -376,30 +368,23 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 						className="home-destination home-destination-achievements w-full"
 					>
 						<HomeArt kind="achievements" />
-						Osiągnięcia 🏅 {unlockedAchievements}/{ACHIEVEMENTS.length}
+						<span className="home-destination-label">
+							Osiągnięcia 🏅 {unlockedAchievements}/{ACHIEVEMENTS.length}
+						</span>
 					</BigButton>
 					{hasNewAchievements && (
-						<div className="anim-pop absolute -right-2 -top-2 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-3 py-0.5 text-sm font-extrabold text-white shadow-lg">
-							✨ nowe osiągnięcie!
-						</div>
+						<div className="home-badge anim-pop">✨ nowe osiągnięcie!</div>
 					)}
 				</div>
 			</nav>
-			<div className="home-tables flex flex-wrap items-center justify-center gap-2 pb-2">
+			<div className="home-tables">
 				<HelpTip
 					placement="top"
 					align="left"
 					text="To tabliczki mnożenia. Te z kłódką 🔒 jeszcze śpią. Kiedy dobrze opanujesz odblokowane liczby, kłódka pęknie i pojawi się nowa!"
 				/>
 				{ALL_TABLES.map((n) => (
-					<div
-						key={n}
-						className={`rounded-xl px-3 py-1 text-lg font-extrabold shadow-sm ${
-							factors.has(n)
-								? "bg-white/90 text-grape-dark"
-								: "bg-white/40 text-slate-300"
-						}`}
-					>
+					<div key={n} className="home-table" data-locked={!factors.has(n)}>
 						{factors.has(n) ? `×${n}` : "🔒"}
 					</div>
 				))}
@@ -409,7 +394,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				<button
 					type="button"
 					onClick={() => goTo("debug")}
-					className="text-xs font-bold text-slate-400"
+					className="text-[13px] font-bold text-[var(--ink-soft)]"
 				>
 					debug
 				</button>
