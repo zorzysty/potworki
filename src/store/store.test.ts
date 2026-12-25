@@ -2012,8 +2012,9 @@ describe("tryb par (pairs) — store", () => {
 		if (!p) throw new Error("brak pary")
 		game().pickFactor(7) // 7 zamknięte → ignorowane
 		expect(requireRound().picked).toBeNull()
-		game().pressDigit(p.a === 10 ? 0 : p.a)
-		expect(requireRound().picked).toBe(p.a)
+		// większy czynnik: klawisz 1 celowo czeka na ewentualne 10
+		game().pressDigit(p.b === 10 ? 0 : p.b)
+		expect(requireRound().picked).toBe(p.b)
 		game().pressBackspace()
 		expect(requireRound().picked).toBeNull()
 		game().pickFactor(p.a)
