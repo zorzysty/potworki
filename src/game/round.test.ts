@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mulberry32 } from "../monsters/catalog"
 import type { SaveState } from "../store/schema"
 import { INITIAL_SAVE } from "../store/schema"
-import { VISIT_BONUS } from "./adaptive"
+import { emptyStats, isIntroRound, stageFacts, VISIT_BONUS } from "./adaptive"
 import {
 	budgetMs,
 	divisorPairs,
@@ -22,6 +22,7 @@ import {
 	flipMemory,
 	hideMemory,
 	newRound,
+	newVisitRound,
 	pauseRound,
 	type RoundState,
 	type RoundStep,
@@ -176,6 +177,32 @@ describe("runda: finalizacja", () => {
 		expect(round.wageEarned + VISIT_BONUS).toBeGreaterThan(1)
 		expect(save.iskierki).toBe(ISKIERKI_CAP)
 		expect(save.achievementStats.visitRoundsCompleted).toBe(1)
+	})
+
+	test("wizyta gra całą ×3, a działania zza zamkniętych bram nie zapisują statystyk", () => {
+		const facts: SaveState["facts"] = {}
+		for (const [stage, mastery] of [
+			[0, 0.4],
+			[1, 0.1],
+		] as const)
+			for (const f of stageFacts(stage))
+				facts[f.key] = { ...emptyStats(), attempts: 1, mastery }
+		const start: SaveState = { ...INITIAL_SAVE, facts, unlockedStage: 2 }
+		const visit = newVisitRound(start, rand, NOW)
+		if (!visit) throw new Error("brak wizyty")
+		const { save, round } = play(start, visit, () => ({ correct: true }))
+		expect(new Set(round.asked)).toEqual(
+			new Set(
+				[...FACTS_BY_KEY.values()]
+					.filter((f) => f.a === 3 || f.b === 3)
+					.map((f) => f.key),
+			),
+		)
+		expect(round.stars).toBe(30)
+		expect(save.facts["3x5"]?.attempts).toBe(2)
+		// 6 otwiera dopiero etap 3 — jego intro-runda musi zostać nietknięta
+		expect(save.facts["3x6"]).toBeUndefined()
+		expect(isIntroRound(save.facts, 3)).toBe(true)
 	})
 
 	test("jajko domknięte w rundzie: eggsCreated wskazuje indeks w pendingEggs (za już czekającym)", () => {

@@ -11,7 +11,7 @@ import { HomeArt } from "../components/HomeArt"
 import { MonsterStage } from "../components/MonsterStage"
 import { MODE_LABELS, MODE_ROWS } from "../components/modeLabels"
 import { SparkWallet } from "../components/SparkWallet"
-import { VISIT_BONUS, visitStage } from "../game/adaptive"
+import { VISIT_BONUS, visitFactor, visitStage } from "../game/adaptive"
 import * as collection from "../game/collection"
 import { expeditionProgress } from "../game/expeditions"
 import {
@@ -216,7 +216,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 				</BigButton>
 			</section>
 
-			{visitRegion && (
+			{visited !== null && visitRegion && (
 				<button
 					type="button"
 					onClick={startVisitRound}
@@ -234,7 +234,8 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 							{visitRegion.emoji}
 						</div>
 						<div className="mt-0.5 text-sm font-bold text-[var(--ink-soft)]">
-							Tabliczka ×{visitRegion.factor} — w nagrodę +{VISIT_BONUS} ✨
+							Tabliczka ×{visitFactor(facts, visited)} — w nagrodę +
+							{VISIT_BONUS} ✨
 						</div>
 						{!guardianOwned && (
 							<div className="text-[13px] font-bold text-[var(--ink-soft)]">

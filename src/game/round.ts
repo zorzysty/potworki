@@ -8,6 +8,7 @@ import {
 	pickNextFact,
 	shouldUnlockNextStage,
 	VISIT_BONUS,
+	visitFactor,
 	visitRoundPlan,
 	visitStage,
 } from "./adaptive"
@@ -43,6 +44,7 @@ import {
 	QUESTIONS_PER_ROUND,
 	starsFor,
 	starsForBudget,
+	unlockedFactors,
 	unlockedFacts,
 } from "./facts"
 import { addEggFragment, credit } from "./rewards"
@@ -254,8 +256,7 @@ export function newRound(
 
 // Runda-wizyta u Strażnika: powtórka starszych tabliczek opowiedziana jako
 // odwiedziny w krainie najsłabszej z nich. Mechanika identyczna ze zwykłą rundą;
-// różnice: plan z visitRoundPlan (połowa z odwiedzanej tabliczki, reszta ze
-// starszych), tryb PRZYPIĘTY do "mult" (zaproszenie mówi „tabliczka ×N") i
+// różnice: plan z visitRoundPlan (cała odwiedzana tabliczka ×1…×10), tryb PRZYPIĘTY do "mult" (zaproszenie mówi „tabliczka ×N") i
 // podziękowanie Strażnika (+VISIT_BONUS ✨) przy finalizacji.
 // null = nic do odwiedzenia (wywołujący startuje zwykłą rundę).
 export function newVisitRound(
@@ -266,13 +267,9 @@ export function newVisitRound(
 	const stage = save.unlockedStage
 	const visited = visitStage(save.facts, stage)
 	if (visited === null) return null
-	const plan = visitRoundPlan(
-		save.facts,
-		visited,
-		stage,
-		QUESTIONS_PER_ROUND,
-		rand,
-	).map((f) => f.key)
+	const plan = visitRoundPlan(visitFactor(save.facts, visited), rand).map(
+		(f) => f.key,
+	)
 	const firstFact = plan[0] ? FACTS_BY_KEY.get(plan[0]) : undefined
 	if (!firstFact) return null
 	return baseRound(
@@ -312,16 +309,23 @@ export function submitAnswer(
 	const elapsed = now - round.startedAt
 	const fact = FACTS_BY_KEY.get(q.key)
 	if (!fact) return null
-	const facts = {
-		...save.facts,
-		[q.key]: applyAnswer(
-			save.facts[q.key] ?? emptyStats(),
-			fact,
-			correct,
-			elapsed,
-			now,
-		),
-	}
+	// Runda-wizyta gra całą tabliczkę, więc także działania zza zamkniętych bram:
+	// te dają gwiazdki i fragment, ale nie zapisują statystyk — inaczej nowa
+	// tabliczka startowałaby „napoczęta" (bez intro-rundy, z ruszonymi kryształami).
+	const factors = unlockedFactors(save.unlockedStage)
+	const facts =
+		factors.has(fact.a) && factors.has(fact.b)
+			? {
+					...save.facts,
+					[q.key]: applyAnswer(
+						save.facts[q.key] ?? emptyStats(),
+						fact,
+						correct,
+						elapsed,
+						now,
+					),
+				}
+			: save.facts
 
 	// błędne działanie (powtórka) daje maks. 1 gwiazdkę, nawet jeśli poprawka jest szybka
 	const earned = correct ? starsFor(elapsed, fact) : 0
