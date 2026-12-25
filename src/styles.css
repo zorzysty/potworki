@@ -358,6 +358,22 @@ body {
 	animation: frame-rainbow-slide 6s linear infinite;
 }
 
+/* Cukierkowa Rama: ten sam padding-box trick, ukośne paski jak na lasce
+   cukrowej; statyczna */
+.frame-cukierkowa {
+	border-color: transparent;
+	background:
+		linear-gradient(#fff, #fff) padding-box,
+		repeating-linear-gradient(
+			45deg,
+			#f43f5e 0 8px,
+			#fff 8px 13px,
+			#fda4af 13px 18px,
+			#fff 18px 23px
+		)
+		border-box;
+}
+
 @keyframes frame-rainbow-slide {
 	to {
 		background-position:
@@ -2310,7 +2326,7 @@ button:focus-visible {
 		0 8px 0 #30234325,
 		0 24px 70px #201b4c40;
 }
-.creature-detail:not(.frame-teczowa) {
+.creature-detail:not(.frame-teczowa, .frame-cukierkowa) {
 	background: #fffcf5;
 }
 .creature-detail-hero {
@@ -2782,7 +2798,7 @@ button:focus-visible {
 	touch-action: manipulation;
 	transition: transform 0.15s;
 }
-.collection-tile:not(.frame-teczowa) {
+.collection-tile:not(.frame-teczowa, .frame-cukierkowa) {
 	background: #fffcf7;
 }
 .collection-tile-background {
@@ -3582,6 +3598,14 @@ button:focus-visible {
 	padding-top: 24px;
 	border-top: 1px solid #e8deed;
 	text-align: left;
+}
+.village-stock-tabs {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+}
+.village-stock-tabs .creature-wardrobe-tab {
+	padding-inline: 2px;
 }
 .village-building-row,
 .village-stock-row {

@@ -1,4 +1,4 @@
-import { type CSSProperties, useId } from "react"
+import { type CSSProperties, type ReactNode, useId } from "react"
 import type { CosmeticId } from "../game/cosmetics"
 import { equippedFor } from "../game/cosmetics"
 import { useGame } from "../store/store"
@@ -48,6 +48,30 @@ function FrameGlyph({ color, e }: { color: string; e?: string }) {
 					</text>
 				</>
 			)}
+		</g>
+	)
+}
+
+// Bańka mydlana (wektor: emoji 🫧 brakuje na starszych telefonach).
+function BubbleShape({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+	return (
+		<g>
+			<circle
+				cx={cx}
+				cy={cy}
+				r={r}
+				fill="#bae6fd"
+				fillOpacity={0.55}
+				stroke="#38bdf8"
+				strokeWidth={1.4}
+			/>
+			<path
+				d={`M${cx - r * 0.6} ${cy - r * 0.05} A${r * 0.6} ${r * 0.6} 0 0 1 ${cx - r * 0.05} ${cy - r * 0.6}`}
+				fill="none"
+				stroke="#fff"
+				strokeWidth={r * 0.22}
+				strokeLinecap="round"
+			/>
 		</g>
 	)
 }
@@ -160,6 +184,171 @@ function Glyph({ id }: { id: CosmeticId }) {
 						<circle cx={38} cy={17} r={2.4} />
 					</g>
 					<circle cx={24} cy={33} r={2.6} fill="#7dd3fc" strokeWidth={1.2} />
+				</g>
+			)
+		case "kocie-uszy":
+			return (
+				<g stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round">
+					<path d="M8 36 L8 11 Q18 14 23 27 Z" fill="#ffb648" />
+					<path d="M40 36 L40 11 Q30 14 25 27 Z" fill="#ffb648" />
+					<path
+						d="M11 30 L11 17 Q16 19 19 27 Z M37 30 L37 17 Q32 19 29 27 Z"
+						fill="#ff9ec0"
+						stroke="none"
+					/>
+					<path
+						d="M7 41 Q24 23 41 41"
+						fill="none"
+						strokeWidth={6}
+						strokeLinecap="round"
+					/>
+					<path
+						d="M7 41 Q24 23 41 41"
+						fill="none"
+						stroke="#8b6cf5"
+						strokeWidth={3}
+						strokeLinecap="round"
+					/>
+				</g>
+			)
+		case "czapka-kucharza":
+			return (
+				<g stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round">
+					<path
+						d="M12 32 C3 30 3 17 13 17 C14 7 26 5 30 11 C39 8 45 17 41 24 C41 29 38 31 36 32 V41 H12 Z"
+						fill="#ffffff"
+					/>
+					<path
+						d="M19 30 V23 M24 30 V21 M30 30 V23"
+						fill="none"
+						stroke="#cfc6ec"
+						strokeLinecap="round"
+					/>
+					<path d="M12 33 H36 V41 Q24 44 12 41 Z" fill="#ffe3ec" />
+				</g>
+			)
+		case "czapka-ze-smiglem":
+			return (
+				<g stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round">
+					<path d="M9 38 a15 17 0 0 1 30 0 Z" fill="#ff5e8a" />
+					<path d="M17 38 Q17 24 24 21 Q31 24 31 38 Z" fill="#ffd95e" />
+					<path d="M4 38 H40 Q42 43 36 43 H9 Q4 43 4 38 Z" fill="#38bdf8" />
+					<path d="M24 21 V11" strokeWidth={2.4} strokeLinecap="round" />
+					<ellipse cx={14} cy={10} rx={10} ry={3.6} fill="#4ade80" />
+					<ellipse cx={34} cy={10} rx={10} ry={3.6} fill="#38bdf8" />
+					<circle cx={24} cy={10} r={3} fill="#ffd95e" />
+				</g>
+			)
+		case "kapelusz-pirata":
+			return (
+				<g stroke="#1f1a44" strokeWidth={1.6} strokeLinejoin="round">
+					<path
+						d="M4 36 Q3 24 12 22 Q15 8 24 8 Q33 8 36 22 Q45 24 44 36 Q24 28 4 36 Z"
+						fill="#3b3470"
+					/>
+					<path
+						d="M4 36 Q3 26 11 23 Q24 17 37 23 Q45 26 44 36 Q24 28 4 36 Z"
+						fill="#4c4390"
+					/>
+					<path
+						d="M6 33 Q6 27 12 25 Q24 20 36 25 Q42 27 42 33"
+						fill="none"
+						stroke="#ffd95e"
+						strokeWidth={2}
+						strokeLinecap="round"
+					/>
+					{/* wesoła czaszka */}
+					<g stroke="none">
+						<circle cx={24} cy={16} r={4.8} fill="#fff7ed" />
+						<rect
+							x={21.4}
+							y={18}
+							width={5.2}
+							height={4}
+							rx={1.2}
+							fill="#fff7ed"
+						/>
+						<circle cx={22.2} cy={16} r={1.2} fill="#1f1a44" />
+						<circle cx={25.8} cy={16} r={1.2} fill="#1f1a44" />
+					</g>
+				</g>
+			)
+		case "helm-wikinga":
+			return (
+				<g stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round">
+					<path d="M12 32 Q2 28 3 12 Q9 21 16 23 Z" fill="#fff3d6" />
+					<path d="M36 32 Q46 28 45 12 Q39 21 32 23 Z" fill="#fff3d6" />
+					<path d="M10 39 V32 a14 16 0 0 1 28 0 V39 Z" fill="#b9c3de" />
+					<path d="M21.5 17 h5 V34 h-5 Z" fill="#ffd95e" />
+					<rect x={8} y={33} width={32} height={7} rx={3} fill="#ffb648" />
+					<g fill="#fff7ed" stroke="none">
+						<circle cx={14} cy={36.5} r={1.5} />
+						<circle cx={24} cy={36.5} r={1.5} />
+						<circle cx={34} cy={36.5} r={1.5} />
+					</g>
+				</g>
+			)
+		case "rog-jednorozca":
+			return (
+				<g stroke={OUTLINE} strokeWidth={1.6} strokeLinejoin="round">
+					<path d="M24 2 L31 37 H17 Z" fill="#ffe08a" />
+					<path
+						d="M22 13 L26.6 16 M20.4 21 L28.2 25 M18.7 29 L29.8 33.5"
+						fill="none"
+						stroke="#ff8fc0"
+						strokeWidth={2.4}
+						strokeLinecap="round"
+					/>
+					{[
+						{ x: 11, c: "#8b6cf5" },
+						{ x: 37, c: "#38bdf8" },
+						{ x: 24, c: "#ff5e8a" },
+					].map((f) => (
+						<g key={f.x} transform={`translate(${f.x} 38)`}>
+							{[0, 72, 144, 216, 288].map((a) => (
+								<circle
+									key={a}
+									cy={-4}
+									r={3.4}
+									fill={f.c}
+									strokeWidth={1}
+									transform={`rotate(${a})`}
+								/>
+							))}
+							<circle r={2.6} fill="#fff7ed" stroke="none" />
+						</g>
+					))}
+				</g>
+			)
+		case "aura-baniek":
+			return (
+				<g>
+					<BubbleShape cx={18} cy={28} r={12} />
+					<BubbleShape cx={35} cy={16} r={8} />
+					<BubbleShape cx={36} cy={36} r={5} />
+				</g>
+			)
+		case "aura-nutek":
+			return <EmojiGlyph e="🎵" />
+		case "aura-plomykow":
+			return <EmojiGlyph e="🔥" />
+		case "rama-lesna":
+			return <FrameGlyph color="#10b981" e="🍀" />
+		case "rama-cukierkowa":
+			return (
+				<g>
+					<FrameGlyph color="#ffffff" />
+					<rect
+						x={7}
+						y={7}
+						width={34}
+						height={34}
+						rx={9}
+						fill="none"
+						stroke="#f43f5e"
+						strokeWidth={6}
+						strokeDasharray="6 6"
+					/>
 				</g>
 			)
 		case "rama-kwiatki":
@@ -303,6 +492,45 @@ export function CosmeticArt({
 	)
 }
 
+const bubble = (px: number) => (
+	<svg viewBox="0 0 24 24" width={px} height={px} aria-hidden="true">
+		<BubbleShape cx={12} cy={12} r={10} />
+	</svg>
+)
+// Aury „poświata + trzy drobinki" (tęcza ma własny, pierścieniowy wygląd).
+const AURAS: Partial<
+	Record<
+		CosmeticId,
+		{ glow: string; bits: ReactNode[]; cls: "anim-float" | "anim-sparkle" }
+	>
+> = {
+	"aura-serduszek": {
+		glow: "rgba(244,114,182,0.30)",
+		bits: ["💗", "💕", "💗"],
+		cls: "anim-float",
+	},
+	"aura-gwiazdek": {
+		glow: "rgba(251,191,36,0.30)",
+		bits: ["⭐", "✨", "⭐"],
+		cls: "anim-sparkle",
+	},
+	"aura-baniek": {
+		glow: "rgba(56,189,248,0.28)",
+		bits: [bubble(20), bubble(15), bubble(12)],
+		cls: "anim-float",
+	},
+	"aura-nutek": {
+		glow: "rgba(139,108,245,0.28)",
+		bits: ["🎵", "🎶", "🎵"],
+		cls: "anim-float",
+	},
+	"aura-plomykow": {
+		glow: "rgba(251,113,43,0.38)",
+		bits: ["🔥", "🔥", "✨"],
+		cls: "anim-sparkle",
+	},
+}
+
 // Aura: miękka poświata + drobinki wokół potworka (transform/opacity only,
 // niska nieprzezroczystość — potworek zostaje bohaterem).
 function AuraFx({ id, animate }: { id: CosmeticId; animate: boolean }) {
@@ -334,18 +562,8 @@ function AuraFx({ id, animate }: { id: CosmeticId; animate: boolean }) {
 			</>
 		)
 	}
-	const fx =
-		id === "aura-serduszek"
-			? {
-					glow: "rgba(244,114,182,0.30)",
-					bits: ["💗", "💕", "💗"],
-					cls: "anim-float",
-				}
-			: {
-					glow: "rgba(251,191,36,0.30)",
-					bits: ["⭐", "✨", "⭐"],
-					cls: "anim-sparkle",
-				}
+	const fx = AURAS[id]
+	if (!fx) return null
 	const spots: CSSProperties[] = [
 		{ left: "-6%", top: "16%" },
 		{ right: "-8%", top: "36%", animationDelay: "0.5s" },

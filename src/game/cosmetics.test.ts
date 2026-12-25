@@ -1,6 +1,7 @@
 /// <reference types="bun-types" />
 import { describe, expect, test } from "bun:test"
 import {
+	COSMETIC_SLOTS,
 	COSMETICS,
 	COSMETICS_BY_ID,
 	type CosmeticsState,
@@ -11,11 +12,11 @@ import {
 } from "./cosmetics"
 import { INITIAL_VILLAGE } from "./village"
 
-const launchTotal = COSMETICS.reduce((s, c) => s + c.cost, 0)
+const catalogTotal = COSMETICS.reduce((s, c) => s + c.cost, 0)
 
 describe("katalog kosmetyki — integralność", () => {
-	test("22 przedmioty (11 z planu 013 po wycofaniu aura-iskier + 5 ramek z planu 014 + 6 teł), unikalne id", () => {
-		expect(COSMETICS.length).toBe(22)
+	test("36 przedmiotów, unikalne id", () => {
+		expect(COSMETICS.length).toBe(36)
 		const ids = COSMETICS.map((c) => c.id)
 		expect(new Set(ids).size).toBe(ids.length)
 	})
@@ -43,23 +44,23 @@ describe("katalog kosmetyki — inwarianty ekonomii (decyzje projektowe)", () =>
 		for (const c of COSMETICS.filter((c) => c.tier === 3))
 			expect(c.cost).toBeGreaterThanOrEqual(45)
 	})
-	test("suma katalogu (013 + ramki 014 + tła) w przedziale 520–680", () => {
-		expect(launchTotal).toBeGreaterThanOrEqual(520)
-		expect(launchTotal).toBeLessThanOrEqual(680)
+	test("suma katalogu w przedziale 1000–1200 — zlew porównywalny z całą wioską", () => {
+		expect(catalogTotal).toBeGreaterThanOrEqual(1000)
+		expect(catalogTotal).toBeLessThanOrEqual(1200)
+	})
+	test("każdy dział ma coś na każdym poziomie sklepiku — ulepszenie zawsze odsłania nowość", () => {
+		for (const { slot } of COSMETIC_SLOTS)
+			for (const tier of [1, 2, 3])
+				expect(COSMETICS.some((c) => c.slot === slot && c.tier === tier)).toBe(
+					true,
+				)
 	})
 })
 
 describe("ramki kart (plan 014) — integralność", () => {
-	test("tła: co najmniej jedno w każdym tierze sklepiku (zlew na całą długość gry)", () => {
-		const bg = COSMETICS.filter((c) => c.slot === "background")
-		expect(bg.length).toBeGreaterThanOrEqual(3)
-		for (const tier of [1, 2, 3])
-			expect(bg.some((c) => c.tier === tier)).toBe(true)
-	})
-
 	const frames = COSMETICS.filter((c) => c.slot === "frame")
-	test("dokładnie 5 ramek w katalogu", () => {
-		expect(frames.length).toBe(5)
+	test("dokładnie 7 ramek w katalogu", () => {
+		expect(frames.length).toBe(7)
 	})
 	test("każda ramka: koszt w [10, 60], niepuste cardClasses, tier ∈ {1,2,3}", () => {
 		for (const f of frames) {

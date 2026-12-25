@@ -14,6 +14,7 @@ import { SparkWallet } from "../components/SparkWallet"
 import { ownedCount as collectionCount } from "../game/collection"
 import type { CosmeticSlot, CosmeticsState } from "../game/cosmetics"
 import {
+	COSMETIC_SLOTS,
 	COSMETICS,
 	COSMETICS_BY_ID,
 	equippedFor,
@@ -63,12 +64,6 @@ function WardrobeSection({ monsterId }: { monsterId: number }) {
 	)
 	const eq = equippedFor(cosmetics, monsterId)
 	const ownedItems = COSMETICS.filter((c) => isOwned(cosmetics, c.id))
-	const slots: { slot: CosmeticSlot; label: string }[] = [
-		{ slot: "hat", label: "Kapelusze" },
-		{ slot: "aura", label: "Aury" },
-		{ slot: "background", label: "Tła" },
-		{ slot: "frame", label: "Ramka" },
-	]
 	const items = ownedItems.filter((c) => c.slot === slot)
 	return (
 		<div className="creature-detail-section creature-detail-wardrobe">
@@ -98,7 +93,7 @@ function WardrobeSection({ monsterId }: { monsterId: number }) {
 						role="group"
 						aria-label="Rodzaj stroju"
 					>
-						{slots.map((tab) => (
+						{COSMETIC_SLOTS.map((tab) => (
 							<button
 								type="button"
 								key={tab.slot}

@@ -1016,6 +1016,333 @@ function Candy({ animate, uid }: SceneProps) {
 	)
 }
 
+function Palm({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+	return (
+		<g transform={`translate(${x} ${y}) scale(${s})`}>
+			<path
+				d="M-4 0 Q-2 -30 8 -58 L14 -56 Q6 -28 6 0Z"
+				fill="#b7793f"
+				stroke="#7c4a1e"
+				strokeWidth={1.2}
+			/>
+			<path
+				d="M-2 -12 l8 -1 M0 -24 l8 0 M3 -36 l8 1 M6 -46 l7 2"
+				stroke="#7c4a1e"
+				strokeWidth={1.2}
+			/>
+			<g stroke="#15803d" strokeWidth={1} strokeLinejoin="round">
+				<path d="M11 -58 Q-12 -74 -28 -52 Q-10 -58 11 -58Z" fill="#22c55e" />
+				<path d="M11 -58 Q34 -76 50 -54 Q32 -60 11 -58Z" fill="#16a34a" />
+				<path d="M11 -58 Q-2 -88 -22 -80 Q-4 -74 11 -58Z" fill="#4ade80" />
+				<path d="M11 -58 Q22 -90 42 -84 Q26 -74 11 -58Z" fill="#22c55e" />
+				<path d="M11 -58 Q-8 -52 -14 -32 Q0 -46 11 -58Z" fill="#16a34a" />
+			</g>
+			<circle cx={7} cy={-54} r={4} fill="#92400e" />
+			<circle cx={15} cy={-53} r={4} fill="#a16207" />
+		</g>
+	)
+}
+
+function Beach({ animate, uid }: SceneProps) {
+	const sky = `${uid}-bsky`
+	const sea = `${uid}-bsea`
+	return (
+		<>
+			<defs>
+				<linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="#38bdf8" />
+					<stop offset="1" stopColor="#e0f7ff" />
+				</linearGradient>
+				<linearGradient id={sea} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="#0ea5e9" />
+					<stop offset="1" stopColor="#67e8f9" />
+				</linearGradient>
+			</defs>
+			<rect width={200} height={200} fill={`url(#${sky})`} />
+			<circle cx={62} cy={40} r={26} fill="#fef08a" opacity={0.45} />
+			<circle cx={62} cy={40} r={15} fill="#fde047" />
+			<Anim on={animate}>
+				<Cloud x={122} y={34} s={0.9} />
+			</Anim>
+			{/* morze z żaglówką */}
+			<rect y={96} width={200} height={60} fill={`url(#${sea})`} />
+			<Anim on={animate} delay={0.8}>
+				<g transform="translate(62 100)" strokeLinejoin="round">
+					<path d="M2 -4 V-30 L20 -6Z" fill="#fff" stroke="#7dd3fc" />
+					<path d="M-1 -4 V-24 L-13 -6Z" fill="#fb7185" />
+					<path d="M-15 -2 H22 L16 7 H-9Z" fill="#b45309" stroke="#7c2d12" />
+				</g>
+			</Anim>
+			<g
+				fill="none"
+				stroke="#fff"
+				strokeWidth={2}
+				strokeLinecap="round"
+				opacity={0.7}
+			>
+				<path d="M20 116 q6 -4 12 0 t12 0 M96 112 q6 -4 12 0 t12 0 M142 124 q6 -4 12 0 t12 0 M74 128 q6 -4 12 0 t12 0" />
+			</g>
+			{/* piana i piasek */}
+			<path
+				d="M0 144 Q30 134 60 144 T120 142 T200 138 V200 H0Z"
+				fill="#f0fdff"
+			/>
+			<path
+				d="M0 150 Q30 141 60 150 T120 148 T200 144 V200 H0Z"
+				fill="#fde3a7"
+			/>
+			<path d="M0 176 Q80 164 200 174 V200 H0Z" fill="#fbd38d" />
+			<Palm x={150} y={158} />
+			{/* zamek z piasku */}
+			<g
+				transform="translate(44 168)"
+				fill="#f6c469"
+				stroke="#c98a2b"
+				strokeWidth={1.2}
+				strokeLinejoin="round"
+			>
+				<path d="M-16 8 V-10 h4 v3 h4 v-3 h4 V8Z M4 8 V-10 h4 v3 h4 v-3 h4 V8Z" />
+				<path d="M-7 8 V-18 h4 v3 h6 v-3 h4 V8Z" />
+				<path d="M-3 8 v-6 a3 3 0 0 1 6 0 v6Z" fill="#c98a2b" />
+				<path d="M0 -18 v-10" stroke="#7c4a1e" />
+				<path d="M0 -28 l9 3 l-9 3Z" fill="#f43f5e" stroke="none" />
+			</g>
+			{/* rozgwiazda i muszelka */}
+			<path
+				d="M108 176 l3 6 l7 1 l-5 5 l1 7 l-6 -3 l-6 3 l1 -7 l-5 -5 l7 -1Z"
+				fill="#fb923c"
+				stroke="#c2410c"
+				strokeWidth={1.2}
+				strokeLinejoin="round"
+			/>
+			<path
+				d="M132 186 a8 8 0 0 1 16 0 l-6 4 h-4Z M140 178 v11 M136 180 l2 9 M144 180 l-2 9"
+				fill="#fbcfe8"
+				stroke="#db2777"
+				strokeWidth={1}
+			/>
+		</>
+	)
+}
+
+function Mushroom({
+	x,
+	y,
+	s = 1,
+	cap,
+}: {
+	x: number
+	y: number
+	s?: number
+	cap: string
+}) {
+	return (
+		<g transform={`translate(${x} ${y}) scale(${s})`}>
+			<path
+				d="M-5 0 Q-3 -8 -5 -14 H5 Q3 -8 5 0 Q0 3 -5 0Z"
+				fill="#fef3c7"
+				stroke="#b08968"
+				strokeWidth={1}
+			/>
+			<path
+				d="M-17 -12 Q-14 -32 0 -32 Q14 -32 17 -12 Q0 -6 -17 -12Z"
+				fill={cap}
+				stroke="#3b1d5e"
+				strokeOpacity={0.5}
+				strokeWidth={1.2}
+			/>
+			<g fill="#fff" opacity={0.9}>
+				<circle cx={-6} cy={-21} r={3} />
+				<circle cx={5} cy={-25} r={2.2} />
+				<circle cx={9} cy={-16} r={2.6} />
+				<circle cx={-11} cy={-13.5} r={1.6} />
+			</g>
+		</g>
+	)
+}
+
+const FOREST_LIGHTS = [
+	[34, 88, 0],
+	[60, 58, 0.6],
+	[86, 98, 1.2],
+	[116, 52, 1.7],
+	[140, 92, 0.3],
+	[166, 66, 0.9],
+	[100, 28, 1.4],
+] as const
+
+function EnchantedForest({ animate, uid }: SceneProps) {
+	const air = `${uid}-fair`
+	const glow = `${uid}-fglow`
+	return (
+		<>
+			<defs>
+				<linearGradient id={air} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="#312e81" />
+					<stop offset="0.55" stopColor="#0f766e" />
+					<stop offset="1" stopColor="#5eead4" />
+				</linearGradient>
+				<radialGradient id={glow}>
+					<stop offset="0" stopColor="#fef9c3" stopOpacity={0.85} />
+					<stop offset="1" stopColor="#fef9c3" stopOpacity={0} />
+				</radialGradient>
+			</defs>
+			<rect width={200} height={200} fill={`url(#${air})`} />
+			<circle cx={100} cy={84} r={70} fill={`url(#${glow})`} opacity={0.6} />
+			{/* dalekie pnie w mgiełce */}
+			<g fill="#115e59" opacity={0.55}>
+				<path d="M56 0 h10 l3 160 h-16Z M84 0 h7 l2 150 h-11Z M122 0 h9 l3 156 h-15Z" />
+			</g>
+			{/* bliskie drzewa z konarami */}
+			<g fill="#3f2a56" stroke="#24163a" strokeWidth={1.4}>
+				<path d="M-6 0 H28 Q22 60 30 104 Q34 144 46 168 H-6Z" />
+				<path d="M206 0 H170 Q178 52 170 100 Q166 142 152 168 H206Z" />
+				<path d="M25 62 Q42 58 50 40 L54 43 Q48 66 27 76Z" />
+				<path d="M174 74 Q156 68 150 50 L146 53 Q150 76 173 88Z" />
+			</g>
+			{/* dziupla z sową */}
+			<g transform="translate(11 96)">
+				<ellipse rx={10} ry={13} fill="#24163a" />
+				<circle cx={-4} cy={-1} r={3.6} fill="#fde047" />
+				<circle cx={4} cy={-1} r={3.6} fill="#fde047" />
+				<circle cx={-4} cy={-1} r={1.6} fill="#1e1b4b" />
+				<circle cx={4} cy={-1} r={1.6} fill="#1e1b4b" />
+				<path d="M-1.6 3 h3.2 l-1.6 3Z" fill="#fb923c" />
+			</g>
+			{/* baldachim liści */}
+			<path
+				d="M0 0 H200 V18 Q188 34 174 22 Q162 38 146 24 Q132 34 118 20 Q100 32 84 19 Q68 34 54 23 Q38 38 26 23 Q12 34 0 20Z"
+				fill="#0f766e"
+				stroke="#134e4a"
+				strokeWidth={1.4}
+			/>
+			{/* poszycie */}
+			<path d="M0 152 Q50 134 104 150 T200 144 V200 H0Z" fill="#15803d" />
+			<path d="M0 172 Q70 156 200 170 V200 H0Z" fill="#166534" />
+			<g fill="none" stroke="#4ade80" strokeWidth={2} strokeLinecap="round">
+				<path d="M66 164 q-2 -12 -10 -16 M68 164 q0 -14 4 -20 M70 164 q4 -10 11 -12 M150 172 q-2 -10 -8 -14 M152 172 q1 -12 6 -16" />
+			</g>
+			<Mushroom x={40} y={172} cap="#f43f5e" />
+			<Mushroom x={62} y={182} s={0.6} cap="#fb7185" />
+			<Mushroom x={164} y={170} s={1.1} cap="#a78bfa" />
+			<Mushroom x={140} y={182} s={0.65} cap="#38bdf8" />
+			{/* świetliki */}
+			{FOREST_LIGHTS.map(([x, y, d]) => (
+				<Anim key={`${x}-${y}`} on={animate} cls="anim-sparkle" delay={d}>
+					<circle cx={x} cy={y} r={7} fill={`url(#${glow})`} />
+					<circle cx={x} cy={y} r={2} fill="#fef9c3" />
+				</Anim>
+			))}
+		</>
+	)
+}
+
+function DinoLand({ animate, uid }: SceneProps) {
+	const sky = `${uid}-dsky`
+	const lava = `${uid}-dlava`
+	return (
+		<>
+			<defs>
+				<linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="#fb7185" />
+					<stop offset="0.45" stopColor="#fdba74" />
+					<stop offset="0.8" stopColor="#fef3c7" />
+				</linearGradient>
+				<linearGradient id={lava} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="#fde047" />
+					<stop offset="1" stopColor="#ef4444" />
+				</linearGradient>
+			</defs>
+			<rect width={200} height={200} fill={`url(#${sky})`} />
+			{/* wulkan */}
+			<Anim on={animate}>
+				<g fill="#fff1f2" opacity={0.85}>
+					<circle cx={132} cy={30} r={10} />
+					<circle cx={146} cy={22} r={13} />
+					<circle cx={161} cy={30} r={9} />
+				</g>
+			</Anim>
+			<path
+				d="M88 128 L128 50 Q143 57 158 50 L200 126 V140 H88Z"
+				fill="#7c5a6e"
+				stroke="#573c4d"
+				strokeWidth={1.4}
+			/>
+			<path
+				d="M158 50 L200 126 V140 H166 L150 54Z"
+				fill="#573c4d"
+				opacity={0.4}
+			/>
+			<path
+				d="M128 50 Q143 57 158 50 L162 62 Q157 60 156 74 Q153 82 150 70 Q146 60 144 84 Q141 96 137 80 Q136 62 131 70 Q127 74 124 58Z"
+				fill={`url(#${lava})`}
+			/>
+			{/* pterodaktyl */}
+			<Anim on={animate} delay={0.9}>
+				<path
+					d="M52 44 Q38 28 22 34 Q34 38 40 50 Q48 50 54 54 L58 60 L60 53 Q70 48 82 50 Q84 36 98 30 Q78 26 64 44 L72 38 L58 40Z"
+					fill="#8b5cf6"
+					stroke="#5b21b6"
+					strokeWidth={1.2}
+					strokeLinejoin="round"
+				/>
+			</Anim>
+			{/* wzgórza */}
+			<path d="M0 126 Q50 106 104 126 T200 120 V200 H0Z" fill="#a3d977" />
+			{/* długoszyi dinozaur: jeden obrys, potem łaty */}
+			<g
+				transform="translate(46 142)"
+				stroke="#0f766e"
+				strokeWidth={1.4}
+				strokeLinejoin="round"
+			>
+				<path
+					d="M-42 6 Q-30 4 -24 -10 Q-14 -26 4 -22 Q12 -24 13 -44 Q13 -66 27 -67 Q41 -67 41 -58 Q40 -52 29 -53 Q24 -50 25 -36 Q26 -12 16 -4 V12 H7 V0 H-7 V12 H-16 V-1 Q-26 8 -42 6Z"
+					fill="#2dd4bf"
+				/>
+				<g fill="#0d9488" stroke="none" opacity={0.6}>
+					<circle cx={-10} cy={-13} r={3.6} />
+					<circle cx={2} cy={-11} r={2.8} />
+					<circle cx={18} cy={-32} r={2.4} />
+				</g>
+				<circle cx={31} cy={-61} r={1.8} fill="#134e4a" stroke="none" />
+				<path d="M33 -56 q4 1 6 -2" fill="none" />
+			</g>
+			<path d="M0 158 Q60 140 120 156 T200 150 V200 H0Z" fill="#65a30d" />
+			<path d="M0 180 Q90 166 200 176 V200 H0Z" fill="#4d7c0f" />
+			{/* paprocie */}
+			<g fill="none" stroke="#166534" strokeWidth={3} strokeLinecap="round">
+				<path d="M172 172 q-6 -22 -24 -24 M173 172 q-2 -26 -8 -36 M175 172 q4 -24 18 -28" />
+				<path d="M20 180 q-4 -16 -16 -18 M22 180 q2 -20 12 -24" />
+			</g>
+			{/* gniazdo z jajami */}
+			<g transform="translate(128 176)">
+				<g stroke="#a16207" strokeWidth={1}>
+					<ellipse cx={-8} cy={-7} rx={6} ry={8.5} fill="#fef9c3" />
+					<ellipse cx={8} cy={-7} rx={6} ry={8.5} fill="#fce7f3" />
+					<ellipse cy={-9} rx={6.5} ry={9.5} fill="#ecfeff" />
+				</g>
+				<g fill="#fb923c">
+					<circle cx={-2} cy={-12} r={1.4} />
+					<circle cx={2.4} cy={-8} r={1.2} />
+				</g>
+				<path
+					d="M-20 -4 Q0 5 20 -4 Q17 9 0 9 Q-17 9 -20 -4Z"
+					fill="#b7793f"
+					stroke="#7c4a1e"
+					strokeWidth={1.2}
+				/>
+				<path
+					d="M-14 1 l9 4 M-3 4 l10 1 M8 4 l7 -4"
+					stroke="#7c4a1e"
+					strokeWidth={1.2}
+					strokeLinecap="round"
+				/>
+			</g>
+		</>
+	)
+}
+
 export const SCENES: Partial<Record<CosmeticId, (p: SceneProps) => ReactNode>> =
 	{
 		"tlo-laka": Meadow,
@@ -1024,4 +1351,7 @@ export const SCENES: Partial<Record<CosmeticId, (p: SceneProps) => ReactNode>> =
 		"tlo-kosmos": Cosmos,
 		"tlo-zima": Winter,
 		"tlo-slodycze": Candy,
+		"tlo-plaza": Beach,
+		"tlo-las": EnchantedForest,
+		"tlo-dinozaury": DinoLand,
 	}

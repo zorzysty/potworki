@@ -12,6 +12,14 @@ import { buildingLevel } from "./village"
 // z village.ts (buildingLevel) — bez cyklu.
 
 export type CosmeticSlot = "hat" | "aura" | "frame" | "background"
+// Kolejność i etykiety działów — wspólne dla półek Sklepiku i garderoby.
+export const COSMETIC_SLOTS: readonly { slot: CosmeticSlot; label: string }[] =
+	[
+		{ slot: "hat", label: "Kapelusze" },
+		{ slot: "aura", label: "Aury" },
+		{ slot: "background", label: "Tła" },
+		{ slot: "frame", label: "Ramka" },
+	]
 export type CosmeticId = string // stabilne kebab-case id, NIGDY nie zmieniać
 
 export interface CosmeticDef {
@@ -29,7 +37,7 @@ export interface CosmeticDef {
 	cornerEmoji?: string
 }
 
-// Katalog startowy: 11 przedmiotów = 286✨ (tiery 31 + 105 + 150).
+// Pierwsza dostawa: 11 przedmiotów = 286✨ (tiery 31 + 105 + 150).
 // (aura-iskier wycofana po premierze — v12→v13 zwraca właścicielom 60✨.)
 // Ceny poniżej cen L3 budynków — kapelusz nigdy nie przebija ulepszenia Zamku.
 // Nazwy wolno edytować dowolnie; id zamrożone (persystowane w zapisie).
@@ -175,6 +183,100 @@ export const COSMETICS: readonly CosmeticDef[] = [
 		slot: "background",
 		tier: 3,
 		cost: 55,
+	},
+	// Druga dostawa: 14 przedmiotów = 434✨. Kupowanie kończyło się długo
+	// przed kolekcją (plans/032: po ~250 rundach iskierki przepadały na capie),
+	// więc sklepik dostaje nowy towar w każdym dziale i na każdym poziomie.
+	{ id: "kocie-uszy", name: "Kocie uszy", slot: "hat", tier: 1, cost: 10 },
+	{
+		id: "czapka-kucharza",
+		name: "Czapka kucharza",
+		slot: "hat",
+		tier: 1,
+		cost: 12,
+	},
+	{
+		id: "czapka-ze-smiglem",
+		name: "Czapka ze śmigłem",
+		slot: "hat",
+		tier: 1,
+		cost: 14,
+	},
+	{
+		id: "kapelusz-pirata",
+		name: "Kapelusz pirata",
+		slot: "hat",
+		tier: 2,
+		cost: 22,
+	},
+	{
+		id: "helm-wikinga",
+		name: "Hełm wikinga",
+		slot: "hat",
+		tier: 2,
+		cost: 25,
+	},
+	{
+		id: "rog-jednorozca",
+		name: "Róg jednorożca",
+		slot: "hat",
+		tier: 3,
+		cost: 55,
+	},
+	{
+		id: "aura-baniek",
+		name: "Aura baniek",
+		slot: "aura",
+		tier: 1,
+		cost: 18,
+	},
+	{ id: "aura-nutek", name: "Aura nutek", slot: "aura", tier: 2, cost: 35 },
+	{
+		id: "aura-plomykow",
+		name: "Aura płomyków",
+		slot: "aura",
+		tier: 3,
+		cost: 50,
+	},
+	{
+		id: "rama-lesna",
+		name: "Leśna Rama",
+		slot: "frame",
+		tier: 1,
+		cost: 18,
+		cardClasses: "border-emerald-500",
+		cornerEmoji: "🍀",
+	},
+	{
+		// cukrowe paski: klasa .frame-cukierkowa w styles.css (jak tęczowa)
+		id: "rama-cukierkowa",
+		name: "Cukierkowa Rama",
+		slot: "frame",
+		tier: 3,
+		cost: 45,
+		cardClasses: "frame-cukierkowa border-transparent",
+		cornerEmoji: "🍬",
+	},
+	{
+		id: "tlo-plaza",
+		name: "Tło: Plaża",
+		slot: "background",
+		tier: 1,
+		cost: 25,
+	},
+	{
+		id: "tlo-las",
+		name: "Tło: Zaczarowany las",
+		slot: "background",
+		tier: 2,
+		cost: 45,
+	},
+	{
+		id: "tlo-dinozaury",
+		name: "Tło: Kraina dinozaurów",
+		slot: "background",
+		tier: 3,
+		cost: 60,
 	},
 ]
 

@@ -2,9 +2,15 @@ import { useState } from "react"
 import type {
 	CosmeticDef,
 	CosmeticId,
+	CosmeticSlot,
 	CosmeticsState,
 } from "../../game/cosmetics"
-import { COSMETICS, isOwned, sklepikLevel } from "../../game/cosmetics"
+import {
+	COSMETIC_SLOTS,
+	COSMETICS,
+	isOwned,
+	sklepikLevel,
+} from "../../game/cosmetics"
 import type { BuildingId, DecorationId, VillageState } from "../../game/village"
 import {
 	BUILDINGS,
@@ -113,11 +119,33 @@ function SklepikStock({
 }) {
 	const level = sklepikLevel(village)
 	const [justBought, setJustBought] = useState(false)
+	const [slot, setSlot] = useState<CosmeticSlot>("hat")
 	if (level < 1) return null
+	// od najtańszych i już dostępnych — zajawki wyższych poziomów na końcu
+	const shelf = COSMETICS.filter((c) => c.slot === slot).sort(
+		(a, b) => a.tier - b.tier || a.cost - b.cost,
+	)
 	return (
 		<div className="village-stock">
 			<div className="text-sm font-extrabold uppercase tracking-wide text-slate-400">
 				Na półkach
+			</div>
+			<div
+				className="village-stock-tabs"
+				role="group"
+				aria-label="Dział sklepiku"
+			>
+				{COSMETIC_SLOTS.map((tab) => (
+					<button
+						type="button"
+						key={tab.slot}
+						aria-pressed={slot === tab.slot}
+						onClick={() => setSlot(tab.slot)}
+						className="creature-wardrobe-tab active:scale-95"
+					>
+						{tab.label}
+					</button>
+				))}
 			</div>
 			{justBought && (
 				// podpowiedź po zakupie
@@ -125,7 +153,7 @@ function SklepikStock({
 					Załóż w Moich Potworkach → Ubierz 🎩
 				</div>
 			)}
-			{COSMETICS.map((c) => (
+			{shelf.map((c) => (
 				<CosmeticRow
 					key={c.id}
 					def={c}
