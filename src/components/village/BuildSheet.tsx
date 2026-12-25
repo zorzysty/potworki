@@ -19,9 +19,13 @@ import { BigButton } from "../BigButton"
 import { CardModal } from "../CardModal"
 import { CosmeticArt } from "../CosmeticArt"
 import { SparkWallet } from "../SparkWallet"
-import { BuildingArt, DECORATION_EMOJI } from "./BuildingArt"
+import { BuildingArt } from "./BuildingArt"
+import { DecorationArt } from "./Scenery"
 
-export type SheetView = { kind: "building"; id: BuildingId } | { kind: "list" }
+// `focus`: dekoracja, do której lista ma się od razu przewinąć (cel z paska)
+export type SheetView =
+	| { kind: "building"; id: BuildingId }
+	| { kind: "list"; focus?: DecorationId }
 
 // Brak środków to NIGDY nie błąd — dystans do celu pokazujemy jako postęp
 // i zaproszenie do gry (motywacja, nie porażka).
@@ -287,15 +291,21 @@ function BuildingRow({
 	)
 }
 
+// stabilna referencja: przewija raz, przy montażu wiersza
+const scrollToRow = (el: HTMLDivElement | null) =>
+	el?.scrollIntoView({ block: "center" })
+
 function DecorationRow({
 	id,
 	village,
 	iskierki,
+	focused,
 	onBuy,
 }: {
 	id: DecorationId
 	village: VillageState
 	iskierki: number
+	focused: boolean
 	onBuy: (id: DecorationId) => void
 }) {
 	const def = DECORATIONS_BY_ID.get(id)
@@ -303,9 +313,12 @@ function DecorationRow({
 	const owned = village.decorations.includes(id)
 	const affordable = iskierki >= def.cost
 	return (
-		<div className="village-stock-row">
-			<div className="w-16 shrink-0 text-center text-3xl">
-				{DECORATION_EMOJI[id]}
+		<div
+			ref={focused ? scrollToRow : undefined}
+			className={`village-stock-row ${focused ? "ring-3 ring-amber-300" : ""}`}
+		>
+			<div className="w-16 shrink-0">
+				<DecorationArt id={id} />
 			</div>
 			<div className="flex-1 text-left text-lg font-extrabold text-grape-dark">
 				{def.name}
@@ -419,6 +432,7 @@ export function BuildSheet({
 									id={d.id}
 									village={village}
 									iskierki={iskierki}
+									focused={view.focus === d.id}
 									onBuy={onBuyDecoration}
 								/>
 							))}

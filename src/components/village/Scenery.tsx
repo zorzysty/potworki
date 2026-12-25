@@ -1,5 +1,6 @@
 import { memo, type ReactNode, useId } from "react"
-import { GROUND_Y } from "./layout"
+import type { DecorationId } from "../../game/village"
+import { GROUND_Y, type Scene } from "./layout"
 
 // Sceneria wioski: warstwowy krajobraz (góry w mgiełce → wzgórza → zbocze
 // tylnego rzędu → łąka), wektorowe niebo (słońce/księżyc, chmury, tęcza)
@@ -13,9 +14,9 @@ import { GROUND_Y } from "./layout"
 
 // ---------------------------------------------------------------------------
 // Geometria terenu. `Terrain` rozciąga się na całą scenę (preserveAspectRatio
-// "none"): współrzędne viewBoxu 0..100 = procenty sceny. GROUND_Y (layout.ts)
-// to linia gruntu przedniego rzędu budynków — VillageScreen kotwiczy na niej
-// kontener działek, a droga zaczyna się dokładnie na niej.
+// "none"): współrzędne viewBoxu 0..100 = procenty sceny. Grzbiety są zgrane
+// z liniami stóp z layout.ts (BACK_Y / GROUND_Y / YARD_Y): każdy rząd stoi
+// na własnym pasie, tuż pod jego grzbietem.
 // W rozciąganym SVG siedzą TYLKO kształty tolerujące zniekształcenie (pasy
 // terenu, sylwetki gór/lasu); detale o stałych proporcjach (drzewa, kwiaty)
 // to osobne, nierozciągane arty pozycjonowane przez ekran.
@@ -24,39 +25,48 @@ import { GROUND_Y } from "./layout"
 // grzbiety pasów terenu (od tyłu): jedna krzywa na pas — wypełnienie i jasna
 // linia grzbietu wynikają z TEJ SAMEJ ścieżki (Ridge), więc nie mogą się rozjechać
 const FAR_RIDGE =
-	"M0 38 Q12 31 24 33.5 Q38 36 50 31.5 Q62 27 74 30.5 Q88 34 100 30"
-const MID_RIDGE = "M0 42 Q14 34.5 30 37.5 Q46 41.5 62 36.5 Q80 31.5 100 36.5"
-const SLOPE_RIDGE = "M0 45 Q16 40 34 42.5 Q54 45 72 41 Q88 38.5 100 41.5"
-const MEADOW_RIDGE = "M0 51 Q14 47 32 48.5 Q52 51 72 48 Q88 46.5 100 48.5"
+	"M0 31.5 Q12 26 24 28.5 Q38 31 50 28 Q62 25 74 27.5 Q88 30 100 27"
+const MID_RIDGE = "M0 35.5 Q14 30 30 32 Q46 34.5 62 31.5 Q80 28.5 100 32"
+const SLOPE_RIDGE = "M0 43.5 Q16 39.5 34 41.5 Q54 43.5 72 40.5 Q88 38.5 100 41"
+const MEADOW_RIDGE = "M0 50 Q14 46.5 32 48 Q52 50 72 47 Q88 45.5 100 47.5"
+const YARD_RIDGE = "M0 63 Q20 58.5 44 61 Q70 64 100 59.5"
+const FRONT_RIDGE = "M0 85 Q24 79 50 82.5 Q76 86 100 80.5"
 
-// Oś drogi: punkty [y, x, szerokość]. Pierwszy punkt siedzi POD BRAMĄ zamku —
-// oba parametry są RUCHOME, bo VillageScreen mierzy scenę: `gateX` (środek
-// działki zamku w %; clamp szerokości w px przesuwa go z szerokością ekranu)
-// i `gateY` (y stopy zamku w %; dy działki jest w px, więc zależy od
-// wysokości sceny — droga startuje z zakładką POD artem zamku, z-index
-// budynków ją przykrywa). Z osi GENERUJĄ się oba beziery drogi (obrys
-// z perspektywą i jaśniejszy udeptany środek — Catmull-Rom przez punkty
-// krawędzi) oraz pozycje kamieni (`roadXAt`) — trasa ma jedno źródło prawdy.
-function roadSpine(gateY: number): readonly [number, number, number][] {
+// Oś drogi w px sceny: punkty [y, x, szerokość]. Startuje POD BRAMĄ zamku
+// (`layoutGate`) i trzyma się korytarza między działkami; szerokość rośnie ku
+// dołowi (perspektywa), ale ma sufit, żeby na laptopie nie była autostradą.
+// Z osi GENERUJĄ się pasy drogi (Catmull-Rom przez punkty krawędzi) i pozycje
+// kamieni (`roadXAt`) — trasa ma jedno źródło prawdy.
+function roadSpine(
+	scene: Scene,
+	gate: { x: number; y: number },
+): readonly [number, number, number][] {
+	const { w, h } = scene
+	const u = Math.min(w, 640)
 	return [
-		[gateY, 0, 2.5], // x względem gateX
-		[62, 3.5, 6],
-		[78, -2.5, 11],
-		[100, 3, 18],
+		[gate.y, gate.x, 0.04 * u],
+		[0.52 * h, gate.x + 0.008 * w, 0.055 * u],
+		[0.66 * h, gate.x - 0.008 * w, 0.08 * u],
+		[0.82 * h, gate.x - 0.05 * w, 0.12 * u],
+		[h, gate.x + 0.03 * w, 0.18 * u],
 	]
 }
-export function roadXAt(y: number, gateX: number, gateY: number): number {
-	const spine = roadSpine(gateY)
+export function roadXAt(
+	y: number,
+	scene: Scene,
+	gate: { x: number; y: number },
+): number {
+	const spine = roadSpine(scene, gate)
 	let prev = spine[0] as [number, number, number]
 	for (const wp of spine) {
 		if (y <= wp[0]) {
 			const span = wp[0] - prev[0]
-			if (span <= 0) return gateX + wp[1]
-			return gateX + prev[1] + ((y - prev[0]) / span) * (wp[1] - prev[1])
+			if (span <= 0) return wp[1]
+			return prev[1] + ((y - prev[0]) / span) * (wp[1] - prev[1])
 		}
 		prev = wp
 	}
-	return gateX + prev[1]
+	return prev[1]
 }
 
 type Pt = readonly [number, number]
@@ -78,10 +88,12 @@ function catmull(pts: readonly Pt[]): string {
 }
 
 // zamknięty pas drogi o szerokości `scale * w(y)` wokół osi
-function roadBand(gateX: number, gateY: number, scale: number): string {
-	const spine = roadSpine(gateY)
-	const left = spine.map(([y, dx, w]): Pt => [gateX + dx - (w * scale) / 2, y])
-	const right = spine.map(([y, dx, w]): Pt => [gateX + dx + (w * scale) / 2, y])
+function roadBand(
+	spine: readonly (readonly [number, number, number])[],
+	scale: number,
+): string {
+	const left = spine.map(([y, x, w]): Pt => [x - (w * scale) / 2, y])
+	const right = spine.map(([y, x, w]): Pt => [x + (w * scale) / 2, y])
 	// lewa krawędź w dół + prawa w górę (odwrócona; jej M staje się L) + Z
 	return `${catmull(left)} L${catmull(right.reverse()).slice(1)} Z`
 }
@@ -115,26 +127,19 @@ function forestBumps(
 	return xs
 		.map((x) => {
 			const y = baseY(x)
-			return `M${x - r} ${y + 1} Q${x - r} ${y - h} ${x} ${y - h - 0.6} Q${x + r} ${y - h} ${x + r} ${y + 1} Z`
+			return `M${x - r} ${y + 7} L${x - r} ${y + 1} Q${x - r} ${y - h} ${x} ${y - h - 0.6} Q${x + r} ${y - h} ${x + r} ${y + 1} L${x + r} ${y + 7} Z`
 		})
 		.join(" ")
 }
 // przybliżona wysokość grzbietu w x (dla rozsiania lasu) — nie musi być
 // dokładna, garby siedzą częściowo POD pasem przed nimi
-const midY = (x: number) => 40 - 4 * Math.sin((x / 100) * Math.PI * 1.8 + 0.6)
-const slopeY = (x: number) => 43.5 - 2.5 * Math.sin((x / 100) * Math.PI * 1.9)
+const midY = (x: number) => 33 - 1.8 * Math.sin((x / 100) * Math.PI * 1.8 + 0.6)
 
 const FAR_FOREST = forestBumps(
 	[3, 7.5, 12, 16.5, 21, 28, 33, 38, 55, 60, 65, 70, 74, 84, 89, 94, 98],
 	midY,
 	3,
 	2.4,
-)
-const NEAR_FOREST = forestBumps(
-	[6, 10.5, 15, 42, 46.5, 51, 76, 80.5, 85, 96, 100],
-	slopeY,
-	3.4,
-	2.6,
 )
 
 export const Terrain = memo(function Terrain() {
@@ -152,21 +157,29 @@ export const Terrain = memo(function Terrain() {
 					<stop offset="100%" stopColor="#a9bdea" />
 				</linearGradient>
 				<linearGradient id={`ter-far-${uid}`} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0%" stopColor="#d3ecdf" />
-					<stop offset="100%" stopColor="#c0e4d0" />
+					<stop offset="0%" stopColor="#cdeedd" />
+					<stop offset="100%" stopColor="#b7e4c8" />
 				</linearGradient>
 				<linearGradient id={`ter-mid-${uid}`} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0%" stopColor="#bfe6c9" />
-					<stop offset="100%" stopColor="#a6dcb6" />
+					<stop offset="0%" stopColor="#b4e6bb" />
+					<stop offset="100%" stopColor="#93d6a2" />
 				</linearGradient>
 				<linearGradient id={`ter-slope-${uid}`} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0%" stopColor="#a9e0b9" />
-					<stop offset="100%" stopColor="#8dd4a4" />
+					<stop offset="0%" stopColor="#a2dfa0" />
+					<stop offset="100%" stopColor="#82cd8b" />
 				</linearGradient>
 				<linearGradient id={`ter-meadow-${uid}`} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0%" stopColor="#a6d398" />
-					<stop offset="45%" stopColor="#8bc382" />
-					<stop offset="100%" stopColor="#6aaf75" />
+					<stop offset="0%" stopColor="#b0de8a" />
+					<stop offset="45%" stopColor="#8fce78" />
+					<stop offset="100%" stopColor="#7cc26d" />
+				</linearGradient>
+				<linearGradient id={`ter-yard-${uid}`} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0%" stopColor="#a0d87c" />
+					<stop offset="60%" stopColor="#7fc56e" />
+				</linearGradient>
+				<linearGradient id={`ter-front-${uid}`} x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0%" stopColor="#8ccf6e" />
+					<stop offset="100%" stopColor="#5fb062" />
 				</linearGradient>
 				{/* miękkie fale łąki: szerokie, poziome (rozciągnięte) plamy —
 				    czytają się jako falowanie gruntu, nie jako łaty */}
@@ -203,80 +216,99 @@ export const Terrain = memo(function Terrain() {
 			{/* środkowe wzgórza + daleki las na grzbiecie (w kolorze mgły) */}
 			<path d={FAR_FOREST} fill="#a3d6b8" opacity={0.85} />
 			<Ridge d={MID_RIDGE} fill={`url(#ter-mid-${uid})`} crest={0.2} />
-			{/* zbocze tylnego rzędu budynków + bliższy las */}
-			<path d={NEAR_FOREST} fill="#7fc99a" opacity={0.9} />
+			{/* zbocze między rzędami budynków */}
 			<Ridge d={SLOPE_RIDGE} fill={`url(#ter-slope-${uid})`} crest={0.18} />
-			{/* łąka — przedni rząd stoi na jej skraju (linia gruntu = GROUND_Y) */}
-			<Ridge d={MEADOW_RIDGE} fill={`url(#ter-meadow-${uid})`} crest={0.18} />
-
-			{/* falowanie łąki: szerokie miękkie plamy (zero krawędzi) */}
-			<g fill={`url(#ter-shade-${uid})`}>
-				<ellipse cx={18} cy={72} rx={22} ry={5} />
-				<ellipse cx={78} cy={64} rx={20} ry={4.5} />
-				<ellipse cx={34} cy={92} rx={26} ry={6} />
-				<ellipse cx={86} cy={90} rx={20} ry={5} />
+			{/* łąka: trzy pasy coraz bliżej widza (zewnętrzne działki, wewnętrzne
+			    działki, pierwszy plan) — głębia zamiast jednej płaskiej połaci */}
+			<Ridge d={MEADOW_RIDGE} fill={`url(#ter-meadow-${uid})`} crest={0.3} />
+			<Ridge d={YARD_RIDGE} fill={`url(#ter-yard-${uid})`} crest={0.26} />
+			<Ridge d={FRONT_RIDGE} fill={`url(#ter-front-${uid})`} crest={0.22} />
+			<g fill={`url(#ter-shade-${uid})`} opacity={0.6}>
+				<ellipse cx={84} cy={75} rx={24} ry={4} />
+				<ellipse cx={20} cy={95} rx={30} ry={5} />
 			</g>
 			<g fill={`url(#ter-light-${uid})`}>
-				<ellipse cx={60} cy={57} rx={18} ry={4} />
-				<ellipse cx={10} cy={84} rx={16} ry={5} />
-				<ellipse cx={66} cy={80} rx={20} ry={5} />
+				<ellipse cx={26} cy={68} rx={24} ry={3.5} />
+				<ellipse cx={74} cy={89} rx={24} ry={3.5} />
 			</g>
 		</svg>
 	)
 })
 
-// droga (dekoracja „Ścieżka"): spod bramy zamku, kręta, coraz szersza — oba
-// pasy generowane z roadSpine; miękkie pobocze zamiast obrysu. Osobny
-// (rozciągany jak Terrain) SVG, bo maluje się NAD teksturą łąki — kępki
-// trawy nie mogą rosnąć na udeptanym piasku.
+// droga (dekoracja „Ścieżka"): spod bramy zamku, kręta, coraz szersza, z
+// odnogami do każdego ZBUDOWANEGO budynku (`doors` = ich stopy) — wioska
+// zrasta się w całość z każdą budową. Rysowana w px sceny (nie w rozciąganym
+// viewBoxie terenu), bo odnogi są kreskami o stałej grubości; osobna warstwa
+// NAD teksturą łąki — trawa nie rośnie na udeptanym piasku.
 export const RoadArt = memo(function RoadArt({
-	gateX,
-	gateY,
+	scene,
+	gate,
+	doors,
 }: {
-	// brama zamku w % sceny (mierzona przez VillageScreen): droga zaczyna się
-	// dokładnie pod bramą niezależnie od rozmiaru ekranu
-	gateX: number
-	gateY: number
+	scene: Scene
+	gate: { x: number; y: number }
+	doors: readonly { x: number; y: number }[]
 }) {
 	const uid = useId()
+	const spine = roadSpine(scene, gate)
+	const branch = Math.min(scene.w, 640) * 0.034
+	const branches = doors.map(({ x, y }) => {
+		// odnoga schodzi z osi nieco poniżej stopy i łukiem podchodzi pod próg
+		// (strony niesymetrycznie — droga ma wić się, nie wyglądać jak ość)
+		const y0 = y + scene.h * (x < gate.x ? 0.03 : 0.058)
+		const x0 = roadXAt(y0, scene, gate)
+		return {
+			d: `M${x0} ${y0} Q${x + (x0 - x) * 0.35} ${y0 + 4} ${x} ${y}`,
+			w: branch * (0.55 + (y / scene.h) * 0.7),
+		}
+	})
+	const layers = [
+		{ grow: 5, stroke: "#7f9a4f", opacity: 0.35 },
+		{ grow: 0, stroke: "#ecd3a0", opacity: 1 },
+		{ grow: -5, stroke: "#f6e5c0", opacity: 0.8 },
+	]
 	return (
 		<svg
 			className="pointer-events-none absolute inset-0 h-full w-full"
-			viewBox="0 0 100 100"
-			preserveAspectRatio="none"
+			viewBox={`0 0 ${scene.w} ${scene.h}`}
 			aria-hidden="true"
 		>
 			<defs>
-				<linearGradient id={`road-${uid}`} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0%" stopColor="#f1dcae" />
-					<stop offset="100%" stopColor="#e9cf9a" />
-				</linearGradient>
 				<pattern
 					id={`road-grain-${uid}`}
-					width={9}
-					height={7}
+					width={46}
+					height={38}
 					patternUnits="userSpaceOnUse"
 				>
-					<path
-						d="M1 2 h0.5 M5 5 h0.7 M7 1 h0.3"
-						stroke="#b99b65"
-						strokeWidth={0.14}
-						opacity={0.35}
-					/>
-					<path
-						d="M3 4 h0.7 M7 6 h0.5"
-						stroke="#fff3d5"
-						strokeWidth={0.18}
-						opacity={0.6}
-					/>
+					<g strokeLinecap="round" strokeWidth={1.6}>
+						<path
+							d="M5 9 h4 M27 24 h5 M38 6 h2"
+							stroke="#b99b65"
+							opacity={0.4}
+						/>
+						<path d="M15 19 h5 M36 32 h3" stroke="#fff8e4" opacity={0.8} />
+					</g>
 				</pattern>
 			</defs>
-			<path d={roadBand(gateX, gateY, 1.16)} fill="#8d9561" opacity={0.22} />
-			<path d={roadBand(gateX, gateY, 1)} fill={`url(#road-${uid})`} />
-			{/* jaśniejszy udeptany środek */}
-			<path d={roadBand(gateX, gateY, 0.88)} fill="#f4e1b9" opacity={0.65} />
-			<path d={roadBand(gateX, gateY, 0.62)} fill="#f7e8c7" opacity={0.4} />
-			<path d={roadBand(gateX, gateY, 0.96)} fill={`url(#road-grain-${uid})`} />
+			{layers.map((l) => (
+				<g key={l.grow} opacity={l.opacity} fill={l.stroke} stroke={l.stroke}>
+					{branches.map((b) => (
+						<path
+							key={b.d}
+							d={b.d}
+							fill="none"
+							strokeWidth={Math.max(3, b.w + l.grow)}
+							strokeLinecap="round"
+						/>
+					))}
+					<path
+						d={roadBand(spine, l.grow < 0 ? 0.8 : 1)}
+						strokeWidth={l.grow > 0 ? l.grow : 0}
+						strokeLinejoin="round"
+					/>
+				</g>
+			))}
+			<path d={roadBand(spine, 0.94)} fill={`url(#road-grain-${uid})`} />
 		</svg>
 	)
 })
@@ -836,8 +868,8 @@ export function GrassTuft() {
 
 // kwiatek na łące (zamiast emoji): tulipan / stokrotka / słonecznik / dzwonek.
 // `FlowerGlyph` to fragment SVG (podstawa łodygi w (x, y), rośnie w górę) —
-// współdzielony z grządką Ogródka w BuildingArt; `FlowerArt` opakowuje go
-// w samodzielny <svg> dla łąki.
+// współdzielony z grządką Ogródka w BuildingArt; na łące rosną z niego
+// kępy (`FlowerPatch`).
 export type FlowerKind = "tulip" | "daisy" | "sunflower" | "bell"
 const FLOWER_PETAL: Record<FlowerKind, string> = {
 	tulip: "#ff6b9a",
@@ -950,20 +982,6 @@ export function FlowerGlyph({
 		</g>
 	)
 }
-export const FlowerArt = memo(function FlowerArt({
-	kind,
-	color,
-}: {
-	kind: FlowerKind
-	color?: string
-}) {
-	return (
-		<svg viewBox="0 0 24 30" className="block w-full" aria-hidden="true">
-			<FlowerGlyph kind={kind} x={12} y={29} color={color} />
-		</svg>
-	)
-})
-
 // motylek (zamiast emoji) — dwa skrzydła z gradientem, drobne ciało
 export function ButterflyArt({ color = "#ffb03d" }: { color?: string }) {
 	const uid = useId()
@@ -1282,33 +1300,123 @@ export function SteppingStoneArt() {
 // niezmiennik malowania należy do niego: podest jest absolutny pod spodem,
 // więc dzieci dostają własny `relative`, żeby malować się NAD nim.
 // ---------------------------------------------------------------------------
-export function PlotGround({ children }: { children: ReactNode }) {
+export function PlotGround({
+	empty = false,
+	children,
+}: {
+	// niezbudowana działka: wytyczony plac z przerywaną obwódką
+	empty?: boolean
+	children: ReactNode
+}) {
 	const uid = useId()
 	return (
 		<span className="relative block w-full">
 			<svg
 				viewBox="0 0 120 26"
-				className="pointer-events-none absolute -bottom-2 left-1/2 w-[128%] -translate-x-1/2"
+				className="pointer-events-none absolute -bottom-2 left-1/2 w-[118%] -translate-x-1/2"
 				aria-hidden="true"
 			>
 				<defs>
 					<radialGradient id={`plot-${uid}`} cx="50%" cy="50%" r="50%">
-						<stop offset="0%" stopColor="#c9ea9e" stopOpacity={0.8} />
-						<stop offset="60%" stopColor="#a8d98a" stopOpacity={0.5} />
-						<stop offset="100%" stopColor="#a8d98a" stopOpacity={0} />
+						<stop offset="0%" stopColor="#d9f2ab" stopOpacity={0.9} />
+						<stop offset="60%" stopColor="#bfe695" stopOpacity={0.55} />
+						<stop offset="100%" stopColor="#bfe695" stopOpacity={0} />
 					</radialGradient>
 				</defs>
 				<ellipse cx={60} cy={13} rx={58} ry={12} fill={`url(#plot-${uid})`} />
-				<ellipse
-					cx={60}
-					cy={14.5}
-					rx={40}
-					ry={6.5}
-					fill="#1e3a2a"
-					opacity={0.12}
-				/>
+				{empty ? (
+					<ellipse
+						cx={60}
+						cy={13}
+						rx={50}
+						ry={9.5}
+						fill="#f6e5c0"
+						fillOpacity={0.55}
+						stroke="#ffffff"
+						strokeWidth={1.6}
+						strokeDasharray="5 4"
+						strokeLinecap="round"
+					/>
+				) : (
+					<ellipse
+						cx={60}
+						cy={14.5}
+						rx={42}
+						ry={6.5}
+						fill="#1e3a2a"
+						opacity={0.14}
+					/>
+				)}
 			</svg>
 			<span className="relative block w-full">{children}</span>
 		</span>
 	)
+}
+
+// kępa kwiatów na łące: trzy główki o różnej wysokości + trawa u nasady —
+// czyta się jako rabata, pojedyncze łodygi wyglądały jak lizaki
+export const FlowerPatch = memo(function FlowerPatch({
+	kinds,
+}: {
+	kinds: readonly [FlowerKind, FlowerKind, FlowerKind]
+}) {
+	return (
+		<svg viewBox="0 0 60 40" className="block w-full" aria-hidden="true">
+			<ellipse cx={30} cy={36} rx={26} ry={3.4} fill="#2f6b3c" opacity={0.18} />
+			<FlowerGlyph kind={kinds[1]} x={30} y={34} scale={1.05} />
+			<FlowerGlyph kind={kinds[0]} x={16} y={36} scale={0.85} />
+			<FlowerGlyph kind={kinds[2]} x={45} y={36} scale={0.8} />
+			<path
+				d="M6 37 Q7 31 4 28 Q10 31 10 36 Q12 30 15 28 L14 37 M22 38 Q22 32 20 30 Q26 33 26 37 M36 38 Q37 32 41 30 L39 38 M49 37 Q50 31 54 28 L53 37"
+				fill="#5aa85f"
+			/>
+		</svg>
+	)
+})
+
+// miniatury dekoracji do arkusza budowy: TEN SAM art, który stanie w scenie
+export function DecorationArt({ id }: { id: DecorationId }) {
+	switch (id) {
+		case "kwiatki":
+			return <FlowerPatch kinds={["daisy", "tulip", "daisy"]} />
+		case "sciezka":
+			return (
+				<svg viewBox="0 0 48 40" className="block w-full" aria-hidden="true">
+					<ellipse cx={24} cy={22} rx={23} ry={17} fill="#a0d87c" />
+					<path
+						d="M27 6 Q34 15 23 22 Q13 29 15 38 L31 38 Q28 30 33 24 Q41 14 29 6 Z"
+						fill="#f6e5c0"
+						stroke="#d9bd84"
+						strokeWidth={1.4}
+						strokeLinejoin="round"
+					/>
+				</svg>
+			)
+		case "hustawka":
+			return (
+				<span className="mx-auto block w-3/4">
+					<TreeArt variant="spring" swing />
+				</span>
+			)
+		case "staw":
+			return (
+				<span className="relative block">
+					<PondArt />
+					<span className="absolute left-[38%] top-[2%] block w-[26%]">
+						<DuckArt />
+					</span>
+				</span>
+			)
+		case "pomnik":
+			return (
+				<span className="block">
+					<span className="mx-auto -mb-1 block w-1/2">
+						<SparkleArt />
+					</span>
+					<PedestalArt />
+				</span>
+			)
+		case "tecza":
+			return <RainbowArc />
+	}
 }

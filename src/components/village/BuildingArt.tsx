@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 import { useId } from "react"
-import type { BuildingId, DecorationId } from "../../game/village"
+import type { BuildingId } from "../../game/village"
 import { MAX_BUILDING_LEVEL } from "../../game/village"
 import { FlowerGlyph } from "./Scenery"
 
@@ -10,18 +10,9 @@ import { FlowerGlyph } from "./Scenery"
 // tonie TEGO materiału (jak palety potworków), bryła przez stałe światło
 // z lewej góry (cieniowany prawy bok / prawa połowa dachu), cień kontaktowy
 // na gruncie. `size` może być liczbą (px) lub stringiem CSS ("100%") —
-// wysokość wynika z viewBox. Sylwetka (silhouette) = jednolity ciemny cień
-// budynku (filtr inline, niezależny od klas Tailwinda) — czytelna
-// aspiracja à la Heroes 3, nie wyblakły obrazek.
-
-export const DECORATION_EMOJI: Record<DecorationId, string> = {
-	kwiatki: "🌼",
-	sciezka: "🐾",
-	hustawka: "🌳",
-	staw: "🦆",
-	pomnik: "🗿",
-	tecza: "🌈",
-}
+// wysokość wynika z viewBox. Sylwetka (silhouette) = jednolity kształt
+// budynku (`.bldg-silhouette` w styles.css) — czytelna aspiracja à la
+// Heroes 3, nie wyblakły obrazek.
 
 // "fill" = wypełnij kontener obiema osiami; viewBox + domyślne
 // preserveAspectRatio (meet) skalują rysunek bez zniekształceń — jedyny
@@ -1981,7 +1972,8 @@ function SklepikArt({ level, size }: { level: number; size: number | string }) {
 
 // Dispatcher: jeden punkt wejścia dla plotów, arkusza i BuildReveal.
 // `level` 1..3 = zbudowany art; `silhouette` = jednolity cień (niezbudowana
-// działka na scenie / wiersz listy) — filtr inline, odporny na brak klas.
+// działka na scenie / wiersz listy); filtr w styles.css, bo na scenie jest
+// jasny (zapowiedź), a na kremowym arkuszu ciemny.
 // Sylwetka gasi WSZYSTKIE ozdoby: grupy oznaczone `data-decor` (poświaty,
 // iskierki, dym, świetliki) chowa reguła `.bldg-silhouette [data-decor]`
 // w styles.css — półprzezroczyste światła w brightness(0) stawałyby się
@@ -2027,13 +2019,7 @@ export function BuildingArt({
 	return (
 		<span
 			className="bldg-silhouette"
-			style={{
-				display: "block",
-				width: "100%",
-				height: "100%",
-				filter: "brightness(0) saturate(0)",
-				opacity: 0.3,
-			}}
+			style={{ display: "block", width: "100%", height: "100%" }}
 		>
 			{art}
 		</span>

@@ -1,5 +1,13 @@
 import confetti from "canvas-confetti"
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react"
+import {
+	type CSSProperties,
+	type MouseEvent,
+	type ReactNode,
+	useCallback,
+	useMemo,
+	useRef,
+	useState,
+} from "react"
 import { BigButton } from "../components/BigButton"
 import { CatalogHeader } from "../components/CatalogHeader"
 import { GoalProgressBar } from "../components/GoalProgressBar"
@@ -9,15 +17,20 @@ import { SpeechBubble } from "../components/SpeechBubble"
 import { BuildingArt } from "../components/village/BuildingArt"
 import { BuildReveal } from "../components/village/BuildReveal"
 import { BuildSheet, type SheetView } from "../components/village/BuildSheet"
+import { Herd, type HerdCall } from "../components/village/Herd"
 import {
-	GROUND_Y,
+	type DecorSpot,
+	depthZ,
+	layoutDecor,
 	layoutGate,
 	layoutGreenery,
 	layoutPlots,
 	layoutResident,
+	type Placed,
+	type Plot,
 	RESIDENT_SPOTS,
+	type Scene,
 } from "../components/village/layout"
-import { Resident } from "../components/village/Resident"
 import {
 	AuroraArt,
 	BirdsArt,
@@ -25,8 +38,8 @@ import {
 	ButterflyArt,
 	CloudArt,
 	DuckArt,
-	FlowerArt,
 	type FlowerKind,
+	FlowerPatch,
 	GrassTuft,
 	MeadowTexture,
 	MoonArt,
@@ -43,15 +56,22 @@ import {
 	Terrain,
 	TreeArt,
 } from "../components/village/Scenery"
-import { WanderingMonster, wanderParams } from "../components/WanderingMonster"
+import { VillageMonster } from "../components/village/VillageMonster"
+import { obstacle } from "../components/village/wander"
 import { firstHatched } from "../game/collection"
 import type { CosmeticId } from "../game/cosmetics"
 import { expeditionProgress } from "../game/expeditions"
-import type { BuildingId, DecorationId } from "../game/village"
+import type {
+	BuildingId,
+	DecorationId,
+	VillageGoal,
+	VillageState,
+} from "../game/village"
 import {
 	BUILDINGS,
 	buildingLevel,
 	currentGoal,
+	DECORATIONS_BY_ID,
 	MAX_BUILDING_LEVEL,
 	nextLevelCost,
 	villageRoster,
@@ -61,65 +81,46 @@ import { MonsterSvg } from "../monsters/MonsterSvg"
 import { useGame } from "../store/store"
 
 // ---------------------------------------------------------------------------
-// Kompozycja sceny: wektorowe niebo (SunArt/MoonArt, CloudArt, RainbowArc pod
-// terenem) → Terrain (warstwowe wzgórza + łąka + droga Ścieżki; viewBox 0..100
-// rozciągnięty na całą scenę = procenty) → działki z podestami PlotGround i
-// zielenią GREENERY na tej samej linii gruntu → łąka (wędrowcy, dekoracje).
-// Budynki są scenerią, przed którą żyją potworki — nie ikonami na brzegach
-// ekranu. Każdy zakup ZMIENIA scenę (kwiaty na łące, droga, staw, światła),
-// nie tylko dodaje obrazek — patrz plans/012 (zasada 2). Sceneria żyje w
-// components/village/Scenery.tsx.
+// Kompozycja sceny: niebo → Terrain (pasy wzgórz i łąki) → droga → wszystko,
+// co STOI (budynki, drzewa, dekoracje, potworki). Stojące rzeczy dzielą jedną
+// oś głębi: z-index = % wysokości stopy (`depthZ`), więc potworek przechodzący
+// przed domkiem go zasłania, a za huśtawką — znika za pniem. Żadna z nich nie
+// siedzi w kontenerze z własnym z-indexem. Pozycje liczy layout.ts.
+// Każdy zakup ZMIENIA scenę (kwiaty, odnogi drogi, staw, światła), nie tylko
+// dodaje obrazek — patrz plans/012 (zasada 2).
 // ---------------------------------------------------------------------------
 
-// Działki budynków STOJĄ na linii wzgórz: kontener o zerowej wysokości na
-// GROUND_LINE_TOP, każdy plot kotwiczy stopę przez bottom (dy = uniesienie na
-// zboczu) — żadnego pływania w powietrzu niezależnie od proporcji ekranu.
-// Pozycje i rozmiary w px liczy CZYSTA `layoutPlots` (components/village/
-// layout.ts) ze zmierzonego rozmiaru sceny: dwa rzędy z przesunięciem, bez
-// nakładania na żadnej szerokości. Z działki zamku wynika brama (start drogi).
-const GROUND_LINE_TOP = `${GROUND_Y}%` // linia gruntu z layout.ts (teren + droga startują na niej)
-
-// kwiaty ogródka rozsiane po łące (3 na poziom); e = indeks emoji w palecie
-// poziomu; pozycje omijają pas drogi (x ~40–52 przy dole)
-const FLOWER_SPOTS = [
-	{ l: 14, b: 10, e: 0 },
-	{ l: 33, b: 5, e: 1 },
-	{ l: 58, b: 13, e: 2 },
-	{ l: 72, b: 6, e: 0 },
-	{ l: 88, b: 14, e: 1 },
-	{ l: 22, b: 22, e: 2 },
-	{ l: 36, b: 27, e: 0 },
-	{ l: 64, b: 22, e: 1 },
-	{ l: 6, b: 18, e: 2 },
+// rabaty ogródka na łące (3 na poziom): x = środek, y = stopa, w % sceny
+const FLOWER_PATCHES = [
+	{ x: 31, y: 77 },
+	{ x: 68, y: 73 },
+	{ x: 36, y: 95 },
+	{ x: 72, y: 90 },
+	{ x: 7, y: 74 },
+	{ x: 57, y: 84 },
+	{ x: 28, y: 87 },
+	{ x: 93, y: 74 },
+	{ x: 44, y: 73 },
 ]
-const FLOWER_PALETTE: Record<number, FlowerKind[]> = {
+const FLOWER_KINDS: Record<number, [FlowerKind, FlowerKind, FlowerKind]> = {
 	1: ["tulip", "daisy", "tulip"],
-	2: ["tulip", "daisy", "sunflower"],
-	3: ["bell", "daisy", "sunflower"],
+	2: ["daisy", "sunflower", "tulip"],
+	3: ["bell", "sunflower", "daisy"],
 }
 
-// ścieżka (dekoracja): kręta droga w terenie (Terrain road) + płaskie kamienie
-// NA jej osi — lewa liczona w renderze z `roadXAt` (oś należy do Scenery,
-// zależy od zmierzonego gateX), więc kamienie nie zjadą na pobocze; rozmiar
-// rośnie ku dołowi (perspektywa jak szerokość drogi)
-const STEPPING_STONES = [
-	{ b: 44, w: 12 },
-	{ b: 37, w: 14 },
-	{ b: 29, w: 16 },
-	{ b: 21, w: 18 },
-	{ b: 13, w: 21 },
-	{ b: 5, w: 24 },
-]
+// kamienie Ścieżki: y w % sceny; x liczy `roadXAt` (oś drogi należy do
+// Scenery), rozmiar rośnie ku dołowi jak szerokość drogi
+const STEPPING_STONES = [57, 64, 71, 79, 87, 95]
 
 // kępki trawy na łące (drobny wypełniacz pustych plam)
 const GRASS_TUFTS = [
-	{ l: 8, b: 28 },
-	{ l: 20, b: 13 },
-	{ l: 31, b: 33 },
-	{ l: 60, b: 27 },
-	{ l: 69, b: 10 },
+	{ l: 8, b: 25 },
+	{ l: 21, b: 14 },
+	{ l: 37, b: 30 },
+	{ l: 60, b: 21 },
+	{ l: 69, b: 8 },
 	{ l: 84, b: 30 },
-	{ l: 92, b: 8 },
+	{ l: 92, b: 21 },
 ]
 
 // chmury: pozycja + rozmiar + rytm dryfu (null = fallback 22s z klasy)
@@ -131,9 +132,9 @@ const CLOUDS: readonly {
 	dur: string | null
 	delay: string | null
 }[] = [
-	{ left: "18%", top: "6%", width: 84, opacity: 0.95, dur: null, delay: null },
+	{ left: "27%", top: "8%", width: 84, opacity: 0.95, dur: null, delay: null },
 	{
-		left: "44%",
+		left: "56%",
 		top: "2.5%",
 		width: 60,
 		opacity: 0.7,
@@ -150,7 +151,6 @@ const CLOUDS: readonly {
 	},
 ]
 
-// gwiazdy nakładki wieczoru
 // słońce/księżyc: przy maks latarniach to przycisk dzień/noc (ten sam
 // przełącznik co tap w latarnie). z-[125] = nad nakładką nocy (z-120) i
 // winietą (z-110), żeby klik trafiał w orb niezależnie od warstw sceny.
@@ -191,6 +191,160 @@ const NIGHT_STARS = [
 	{ l: "90%", t: "13%", s: "text-xs", d: "0.3s" },
 ]
 
+// świetliki nad łąką nocą
+const NIGHT_FIREFLIES = [
+	{ l: 14, t: 71, d: 0 },
+	{ l: 27, t: 60, d: 1.4 },
+	{ l: 41, t: 82, d: 0.7 },
+	{ l: 60, t: 68, d: 2.1 },
+	{ l: 73, t: 80, d: 1.1 },
+	{ l: 88, t: 63, d: 2.7 },
+	{ l: 52, t: 92, d: 1.8 },
+]
+
+// kto świeci nocą: promień (ułamek szerokości działki), środek (ułamek
+// wysokości artu nad stopą) i barwa światła
+const NIGHT_LIGHTS: Record<BuildingId, { r: number; at: number; c: string }> = {
+	latarnie: { r: 1.5, at: 0.6, c: "#fff0b8" },
+	zamek: { r: 0.72, at: 0.35, c: "#ffd9a0" },
+	domki: { r: 0.85, at: 0.3, c: "#ffdf9e" },
+	sklepik: { r: 0.95, at: 0.35, c: "#ffdf9e" },
+	fontanna: { r: 0.95, at: 0.35, c: "#a5ecff" },
+	"plac-zabaw": { r: 0.6, at: 0.35, c: "#c9b6f5" },
+	ogrodek: { r: 0.75, at: 0.35, c: "#e3c2ff" },
+}
+// Noc jako JEDNA warstwa `multiply`: granat przyciemnia dzień, a plamy światła
+// (mnożenie przez prawie-biel) odsłaniają prawdziwe kolory wokół okien.
+const nightFilter = (plots: Record<BuildingId, Plot>, village: VillageState) =>
+	[
+		...BUILDINGS.filter((b) => buildingLevel(village, b.id) > 0).map((b) => {
+			const p = plots[b.id]
+			const { r, at, c } = NIGHT_LIGHTS[b.id]
+			const y = p.foot - p.height * at
+			return `radial-gradient(circle ${p.width * r}px at ${p.left + p.width / 2}px ${y}px, ${c} 0%, ${c}cc 35%, ${c}00 100%)`
+		}),
+		"linear-gradient(180deg, #1c2466 0%, #34408f 24%, #4a559f 45%, #5663ad 100%)",
+	].join(", ")
+
+// styl rzeczy STOJĄCEJ w scenie: kotwica w stopie + wspólna oś głębi
+const standing = (p: Placed, scene: Scene): CSSProperties => ({
+	left: p.left,
+	bottom: scene.h - p.foot,
+	width: p.width,
+	zIndex: depthZ(p.foot, scene),
+})
+
+// dekoracja-zabawka: tap = mała reakcja (kaczka podskakuje, drzewo się buja).
+// `fresh` = właśnie kupiona: wskakuje na scenę z przytupem.
+function Toy({
+	label,
+	style,
+	anim,
+	fresh,
+	children,
+}: {
+	label: string
+	style: CSSProperties
+	anim: string
+	fresh: boolean
+	children: ReactNode
+}) {
+	const [nonce, setNonce] = useState(0)
+	const motion = nonce > 0 ? anim : fresh ? "anim-pop-in" : ""
+	return (
+		<button
+			type="button"
+			onClick={() => setNonce((n) => n + 1)}
+			aria-label={label}
+			className="absolute touch-manipulation"
+			style={style}
+		>
+			<span key={nonce} className={`block origin-bottom ${motion}`}>
+				{children}
+			</span>
+		</button>
+	)
+}
+
+// Działka: budynek albo jego jasna zapowiedź z tabliczką ceny. Zbudowany,
+// na którego kolejny poziom już stać, dostaje zieloną strzałkę.
+function PlotButton({
+	id,
+	name,
+	plot,
+	scene,
+	level,
+	cost,
+	iskierki,
+	fresh,
+	onOpen,
+	children,
+}: {
+	id: BuildingId
+	name: string
+	plot: Plot
+	scene: Scene
+	level: number
+	cost: number | null
+	iskierki: number
+	fresh: boolean
+	onOpen: (id: BuildingId) => void
+	children: ReactNode
+}) {
+	const affordable = cost !== null && iskierki >= cost
+	return (
+		<button
+			type="button"
+			onClick={() => onOpen(id)}
+			aria-label={`${name}${level === 0 ? " (do zbudowania)" : ""}`}
+			className="absolute min-h-16 touch-manipulation active:scale-95"
+			style={standing(plot, scene)}
+		>
+			<PlotGround empty={level === 0}>
+				<span
+					key={level}
+					className={`block origin-bottom ${fresh ? "anim-pop-in" : ""}`}
+				>
+					<BuildingArt
+						id={id}
+						level={Math.max(1, level)}
+						size="100%"
+						silhouette={level === 0}
+					/>
+				</span>
+			</PlotGround>
+			{children}
+			{level === 0 && cost !== null && (
+				<span className="absolute inset-x-0 top-full flex justify-center">
+					<span className="village-price" data-ready={affordable}>
+						✨{cost}
+					</span>
+				</span>
+			)}
+			{level > 0 && affordable && (
+				<span className="village-upgrade">
+					<svg viewBox="0 0 22 22" aria-hidden="true">
+						<path
+							d="M11 17 V6 M6 10.5 L11 5.5 L16 10.5"
+							fill="none"
+							stroke="#fff"
+							strokeWidth={3}
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+					</svg>
+				</span>
+			)}
+		</button>
+	)
+}
+
+// wezwanie na pasku celu, gdy już stać
+function goalCta(goal: VillageGoal, level: number): string {
+	if (goal.kind === "decoration") return "Kup!"
+	return level === 0 ? "Zbuduj!" : "Ulepsz!"
+}
+
 export function VillageScreen() {
 	const ownedMonsters = useGame((s) => s.ownedMonsters)
 	const companionId = useGame((s) => s.companionId)
@@ -215,21 +369,25 @@ export function VillageScreen() {
 		level: number
 	} | null>(null)
 	const [cheerNonce, setCheerNonce] = useState(0)
+	// zawołanie stada: tap w łąkę albo świeża budowla
+	const [call, setCall] = useState<HerdCall | null>(null)
+	// ostatni zakup — jego art wskakuje na scenę
+	const [fresh, setFresh] = useState<BuildingId | DecorationId | null>(null)
 	// wieczór to zabawka (maks latarnie): przełącznik w komponencie, nigdy nie
 	// persystowany i nigdy automatyczny
 	const [evening, setEvening] = useState(false)
 
-	// pomiar sceny → brama zamku w % sceny (środek + stopa): rozmiary działki
-	// w px sprawiają, że brama WĘDRUJE w procentach z rozmiarem ekranu, a droga
-	// Ścieżki ma trafiać w nią wszędzie. Callback ref, nie useEffect — scena
+	// pomiar sceny (px) → cała geometria z layout.ts. Callback ref, nie useEffect — scena
 	// potrafi zamontować się PÓŹNIEJ (pusty stan → pierwszy potworek), a
 	// callback łapie każdy montaż.
 	// null do pomiaru: scena renderuje się RAZ, z prawdziwym rozmiarem — nie
 	// „na zapas" z domyślnym i drugi raz po pomiarze (79 drzew SVG)
 	const [measured, setScene] = useState<{ w: number; h: number } | null>(null)
-	const scene = measured ?? { w: 1024, h: 700 }
+	const scene = useMemo(() => measured ?? { w: 1024, h: 700 }, [measured])
 	const sceneObserver = useRef<ResizeObserver | null>(null)
+	const sceneEl = useRef<HTMLDivElement | null>(null)
 	const sceneRef = useCallback((el: HTMLDivElement | null) => {
+		sceneEl.current = el
 		sceneObserver.current?.disconnect()
 		sceneObserver.current = null
 		if (!el) return
@@ -242,20 +400,20 @@ export function VillageScreen() {
 		ro.observe(el)
 		sceneObserver.current = ro
 	}, [])
-	const plots = useMemo(() => layoutPlots(scene.w, scene.h), [scene.w, scene.h])
-	const greenery = useMemo(
-		() => layoutGreenery(plots, scene.w),
-		[plots, scene.w],
+	const plots = useMemo(() => layoutPlots(scene.w, scene.h), [scene])
+	const greenery = useMemo(() => layoutGreenery(plots, scene), [plots, scene])
+	const decor = useMemo(() => layoutDecor(scene), [scene])
+	const gate = useMemo(() => layoutGate(plots), [plots])
+	const monsterSize = Math.min(
+		66,
+		Math.max(50, scene.w * 0.065),
+		scene.w * 0.14,
 	)
-	const gate = layoutGate(plots, scene)
 
 	// Skład wioski liczy CZYSTA `villageRoster` (src/game/village.ts — tam żyją
 	// reguły i ich testy); ekran dokłada tylko to, co jest jego: które działki
-	// mają mieszkańca (pozycje) i parametry animacji wędrówki. Całość w JEDNYM
-	// useMemo — memo(WanderingMonster) widzi te same referencje, więc
-	// przełączniki UI (evening/sheet/showCamp) nie rekonsyliują ~26 drzew SVG.
-	// Deps = dokładnie te wycinki store, które łańcuch czyta (stabilne).
-	const { ownedCount, activeSpots, residentIds, wanderers } = useMemo(() => {
+	// mają mieszkańca. Deps = dokładnie te wycinki store, które łańcuch czyta.
+	const { ownedCount, activeSpots, residentIds, wanderIds } = useMemo(() => {
 		const activeSpots = RESIDENT_SPOTS.filter(
 			([id]) => buildingLevel(village, id) >= 1,
 		)
@@ -272,10 +430,7 @@ export function VillageScreen() {
 			ownedCount: ownedIds.length,
 			activeSpots,
 			residentIds,
-			wanderers: wanderIds.map((id, i) => ({
-				id,
-				params: wanderParams(id, i),
-			})),
+			wanderIds,
 		}
 	}, [ownedMonsters, village, expedition, companionId])
 
@@ -285,9 +440,47 @@ export function VillageScreen() {
 	// noc = wieczorna zabawka aktywna; słońce znika dokładnie wtedy, gdy
 	// nakładka z księżycem wchodzi (nigdy oba naraz)
 	const night = evening && latarnie >= MAX_BUILDING_LEVEL
-	const flowerPalette = FLOWER_PALETTE[ogrodek] ?? FLOWER_PALETTE[1]
 	const has = (id: DecorationId) => village.decorations.includes(id)
+	// odnogi drogi prowadzą tylko do tego, co już stoi (zamek jest na jej osi)
+	const doors = useMemo(
+		() =>
+			BUILDINGS.filter(
+				(b) => b.id !== "zamek" && buildingLevel(village, b.id) > 0,
+			).map((b) => {
+				const p = plots[b.id]
+				return { x: p.left + p.width / 2, y: p.foot + 3 }
+			}),
+		[village, plots],
+	)
+	const residents = activeSpots
+		.slice(0, residentIds.length)
+		.map(([bid, spot], i) => ({
+			id: residentIds[i] as number,
+			mode: spot.mode,
+			...layoutResident(plots[bid], spot.dx, scene),
+		}))
+	// stado omija budynki przedniego rzędu, drzewa i kupione dekoracje
+	const blocked = [
+		...Object.values(plots)
+			.filter((p) => p.row === "front")
+			.map((p) => obstacle(p, scene, monsterSize * 0.4)),
+		...(Object.entries(decor) as [DecorSpot, Placed][])
+			.filter(([id]) => (id === "oboz" ? expedition !== null : has(id)))
+			.map(([, p]) => obstacle(p, scene, monsterSize * 0.2)),
+		...greenery
+			.filter((g) => g.kind === "tree")
+			.map((g) => obstacle(g, scene, monsterSize * 0.2)),
+	]
 	const goal = currentGoal(village)
+	const goalReady = goal !== null && iskierki >= goal.cost
+	const openGoal = () => {
+		if (!goal) return
+		setSheet(
+			goal.kind === "building"
+				? { kind: "building", id: goal.id as BuildingId }
+				: { kind: "list", focus: goal.id as DecorationId },
+		)
+	}
 	// obóz wyprawy: postęp x/y rund + imię podróżnika (dymek po tapnięciu)
 	const camp = expedition ? expeditionProgress(expedition, totalRounds) : null
 	const travelerName = expedition
@@ -296,6 +489,35 @@ export function VillageScreen() {
 	// pomnik przedstawia PIERWSZEGO wyklutego potworka dziecka
 	const firstHatchedId = firstHatched(ownedMonsters)
 
+	const callHerd = (x: number, y: number) =>
+		setCall((c) => ({
+			x: (x / scene.w) * 100,
+			y: (y / scene.h) * 100,
+			n: (c?.n ?? 0) + 1,
+		}))
+
+	// świętowanie zakupu W MIEJSCU, gdzie stanął: art wskakuje, confetti
+	// strzela z niego, a najbliższe potworki przybiegają podziwiać
+	const celebrateAt = (id: BuildingId | DecorationId, at: Placed | null) => {
+		setFresh(id)
+		setCheerNonce((n) => n + 1)
+		const box = sceneEl.current?.getBoundingClientRect()
+		if (!box || !at) {
+			confetti({ particleCount: 60, spread: 70, origin: { y: 0.45 } })
+			return
+		}
+		const x = at.left + at.width / 2
+		callHerd(x, at.foot + 24)
+		confetti({
+			particleCount: 70,
+			spread: 75,
+			origin: {
+				x: (box.left + x) / window.innerWidth,
+				y: (box.top + at.foot - at.height / 2) / window.innerHeight,
+			},
+		})
+	}
+
 	const handleBuild = (id: BuildingId) => {
 		buildVillage(id)
 		// store odrzuca cicho (brak środków, maks poziom) — celebrujemy tylko
@@ -303,20 +525,27 @@ export function VillageScreen() {
 		const newLevel = buildingLevel(useGame.getState().village, id)
 		if (newLevel === buildingLevel(village, id)) return
 		setSheet(null)
-		setCheerNonce((n) => n + 1)
-		// hierarchia celebracji: każdy poziom Zamku i każde L3 = pełny ekran;
-		// reszta = confetti w scenie (jak wyklucie < brama)
+		// hierarchia celebracji: każdy poziom Zamku i każde L3 = pełny ekran
+		// (scena świętuje po jego zamknięciu); reszta od razu w scenie
 		if (id === "zamek" || newLevel >= MAX_BUILDING_LEVEL) {
 			setReveal({ id, level: newLevel })
 		} else {
-			confetti({ particleCount: 70, spread: 70, origin: { y: 0.55 } })
+			celebrateAt(id, plots[id])
 		}
 	}
 
+	// arkusz się zamyka: dekorację kupuje się po to, żeby zobaczyć ją w wiosce
 	const handleBuyDecoration = (id: DecorationId) => {
 		buyDecoration(id)
-		setCheerNonce((n) => n + 1)
-		confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } })
+		if (!useGame.getState().village.decorations.includes(id)) return
+		setSheet(null)
+		celebrateAt(id, id === "tecza" || id === "sciezka" ? null : decor[id])
+	}
+
+	// tap w łąkę woła najbliższe potworki
+	const onMeadowTap = (e: MouseEvent) => {
+		const box = sceneEl.current?.getBoundingClientRect()
+		if (box) callHerd(e.clientX - box.left, e.clientY - box.top)
 	}
 
 	// zakup kosmetyki: małe confetti (podpowiedź garderoby pokazuje arkusz)
@@ -348,19 +577,33 @@ export function VillageScreen() {
 				{goal ? (
 					<button
 						type="button"
-						onClick={() =>
-							goal.kind === "building"
-								? setSheet({ kind: "building", id: goal.id as BuildingId })
-								: setSheet({ kind: "list" })
-						}
-						className="village-goal touch-manipulation active:scale-[0.98]"
+						onClick={openGoal}
+						className={`village-goal touch-manipulation active:scale-[0.98] ${goalReady ? "village-goal-ready" : ""}`}
 					>
-						<GoalProgressBar
-							goal={goal}
-							iskierki={iskierki}
-							goalId={village.goalId}
-							prefix="Cel: "
-						/>
+						{goalReady ? (
+							<>
+								<span className="truncate text-base font-extrabold text-grape-dark">
+									{goal.name}
+									{village.goalId === goal.id && " ⭐"}
+								</span>
+								<span className="village-goal-cta">
+									{goalCta(
+										goal,
+										goal.kind === "building"
+											? buildingLevel(village, goal.id as BuildingId)
+											: 0,
+									)}{" "}
+									✨{goal.cost}
+								</span>
+							</>
+						) : (
+							<GoalProgressBar
+								goal={goal}
+								iskierki={iskierki}
+								goalId={village.goalId}
+								prefix="Cel: "
+							/>
+						)}
 					</button>
 				) : (
 					<div className="village-goal village-goal-done">
@@ -394,27 +637,20 @@ export function VillageScreen() {
 					</BigButton>
 				</div>
 			) : (
-				// `isolate`: z-indexy wędrowców (do ~96) zostają WEWNĄTRZ sceny — nie
-				// przebijają arkusza budowy (z-40) ani pełnoekranowych revealów (z-50).
-				// `max-w-5xl mx-auto`: na szerokim laptopie scena jest wyśrodkowaną
-				// dioramą, nie rozciągniętym pustkowiem z malutkimi budynkami.
-				<div
-					ref={sceneRef}
-					className="isolate relative mx-auto w-full max-w-5xl flex-1 overflow-hidden rounded-3xl bg-[linear-gradient(180deg,#5eb0f3_0%,#97cff9_16%,#d3ecfc_28%,#fff0d4_36%,#dcefe3_44%)] ring-4 ring-white/40"
-				>
+				// `isolation` w .village-scene: z-indexy sceny (do 125) zostają
+				// WEWNĄTRZ niej — nie przebijają arkusza budowy ani revealów.
+				<div ref={sceneRef} className="village-scene">
 					{measured && (
 						<>
-							{/* niebo: gradient na kontenerze (błękit → jasny, ciepły
-					    horyzont pod górami) + wektorowe słońce, ptaki i chmury —
-					    słońce chowa się na wieczór (księżyc przejmuje jego miejsce
-					    w nakładce wieczoru; nigdy oba naraz) */}
+							{/* niebo: słońce chowa się na wieczór (księżyc przejmuje jego
+							    miejsce w nakładce wieczoru; nigdy oba naraz) */}
 							{!night && (
 								<SkyToggle active={canToggleEvening} onToggle={toggleEvening}>
 									<SunArt />
 								</SkyToggle>
 							)}
 							<span
-								className="pointer-events-none absolute left-[60%] top-[12%]"
+								className="pointer-events-none absolute left-[11%] top-[21%]"
 								style={{ width: "clamp(40px, 6%, 70px)" }}
 							>
 								<BirdsArt />
@@ -435,285 +671,257 @@ export function VillageScreen() {
 									<CloudArt />
 								</span>
 							))}
-							{/* tęcza POD terenem (z-1 < z-2): kotwiczona DOŁEM w paśmie gór
-					    (bottom 74% = dół łuku na 26% wysokości sceny; szczyty gór sięgają
-					    ~16–28%), więc nogi wyrastają zza gór, a łuk jest cały widoczny */}
+							{/* tęcza POD terenem (z-1 < z-2): kotwiczona DOŁEM w paśmie gór,
+							    więc nogi wyrastają zza gór, a łuk jest cały widoczny */}
 							{has("tecza") && !night && (
 								<span
-									className="pointer-events-none absolute bottom-[74%] left-[56%] z-[1] opacity-80"
-									style={{ width: "clamp(170px, 30%, 320px)" }}
+									className={`pointer-events-none absolute bottom-[75%] left-[60%] z-[1] origin-bottom opacity-80 ${fresh === "tecza" ? "anim-pop-in" : ""}`}
+									style={{
+										width: Math.min(300, scene.w * 0.36, scene.h * 0.42),
+									}}
 								>
 									<RainbowArc />
 								</span>
 							)}
 
-							{/* teren: warstwowe wzgórza + łąka + droga (dekoracja „Ścieżka") */}
-							<div className="pointer-events-none absolute inset-0 z-[2]">
+							{/* teren + droga; tap w łąkę woła potworki */}
+							<div className="absolute inset-0 z-[2]" onClick={onMeadowTap}>
 								<Terrain />
 								<MeadowTexture />
-								{has("sciezka") && <RoadArt gateX={gate.x} gateY={gate.y} />}
-							</div>
-
-							{/* efekty sceny (zakupy zmieniają całą scenę, nie tylko działkę) */}
-							<div className="pointer-events-none absolute inset-0 z-[5]">
-								{/* kępki trawy — stały wypełniacz łąki */}
+								{has("sciezka") && (
+									<RoadArt scene={scene} gate={gate} doors={doors} />
+								)}
+								{has("sciezka") &&
+									STEPPING_STONES.map((y) => {
+										const width = 6 + y * 0.18
+										return (
+											<span
+												key={y}
+												className="pointer-events-none absolute"
+												style={{
+													left:
+														roadXAt((y / 100) * scene.h, scene, gate) -
+														width / 2 +
+														(y % 2 ? 4 : -4),
+													top: `${y}%`,
+													width,
+													height: width * 0.42,
+													transform: `rotate(${y % 3 === 0 ? -8 : 7}deg)`,
+												}}
+											>
+												<SteppingStoneArt />
+											</span>
+										)
+									})}
 								{GRASS_TUFTS.map((t) => (
 									<span
 										key={`${t.l}-${t.b}`}
-										className="absolute"
-										style={{ left: `${t.l}%`, bottom: `${t.b}%`, width: 22 }}
+										className="pointer-events-none absolute"
+										style={{ left: `${t.l}%`, bottom: `${t.b}%`, width: 24 }}
 									>
 										<GrassTuft />
 									</span>
 								))}
-								{/* ścieżka: płaskie kamienie na osi drogi (droga w Terrain) */}
-								{has("sciezka") &&
-									STEPPING_STONES.map((p) => (
-										<span
-											key={p.b}
-											className="absolute -translate-x-1/2"
-											style={{
-												left: `${roadXAt(100 - p.b, gate.x, gate.y)}%`,
-												bottom: `${p.b}%`,
-												width: p.w,
-												height: p.w * 0.42,
-												transform: `rotate(${p.b % 3 === 0 ? -8 : 7}deg)`,
-											}}
-										>
-											<SteppingStoneArt />
-										</span>
-									))}
-								{/* kwiaty ogródka na łące */}
-								{FLOWER_SPOTS.slice(0, ogrodek * 3).map((f) => (
+							</div>
+
+							{/* krąg w miejscu zawołania */}
+							{call && (
+								<span
+									key={call.n}
+									className="anim-call-ring pointer-events-none absolute z-[104] -ml-6 -mt-6 block w-12"
+									style={{ left: `${call.x}%`, top: `${call.y}%` }}
+								>
+									<SparkleArt />
+								</span>
+							)}
+
+							{/* rabaty i motyle ogródka */}
+							{FLOWER_PATCHES.slice(0, ogrodek * 3).map((f, i) => (
+								<span
+									key={`${f.x}-${f.y}`}
+									className={`pointer-events-none absolute block -translate-x-1/2 ${fresh === "ogrodek" ? "anim-fade-up" : ""}`}
+									style={{
+										left: `${f.x}%`,
+										bottom: `${100 - f.y}%`,
+										width: "clamp(38px, 5%, 54px)",
+										zIndex: f.y,
+									}}
+								>
+									<FlowerPatch
+										kinds={
+											FLOWER_KINDS[Math.floor(i / 3) + 1] ?? [
+												"daisy",
+												"daisy",
+												"daisy",
+											]
+										}
+									/>
+								</span>
+							))}
+							{ogrodek >= 2 &&
+								!night &&
+								[
+									{ l: 34, t: 57, w: 22, d: "0s", c: undefined },
+									{ l: 71, t: 69, w: 18, d: "1.2s", c: "#9b7cf6" },
+								].map((f) => (
 									<span
-										key={`${f.l}-${f.b}`}
-										className="absolute block"
-										style={{ left: `${f.l}%`, bottom: `${f.b}%`, width: 22 }}
-									>
-										<FlowerArt kind={flowerPalette?.[f.e] ?? "daisy"} />
-									</span>
-								))}
-								{ogrodek >= 2 && (
-									<>
-										<span
-											className="anim-float absolute block"
-											style={{ left: "36%", bottom: "36%", width: 22 }}
-										>
-											<ButterflyArt />
-										</span>
-										<span
-											className="anim-float absolute block"
-											style={{
-												left: "70%",
-												bottom: "30%",
-												width: 18,
-												animationDelay: "1.2s",
-											}}
-										>
-											<ButterflyArt color="#9b7cf6" />
-										</span>
-									</>
-								)}
-								{ogrodek >= 3 && (
-									<span
-										className="anim-sparkle absolute block"
-										style={{ left: "45%", bottom: "8%", width: 18 }}
-									>
-										<SparkleArt />
-									</span>
-								)}
-								{/* dekoracje jednorazowe */}
-								{has("kwiatki") && (
-									<span
-										className="absolute flex items-end gap-0.5"
-										style={{ left: "58%", bottom: "4%" }}
-									>
-										<span className="block w-5">
-											<FlowerArt kind="daisy" />
-										</span>
-										<span className="block w-6">
-											<FlowerArt kind="tulip" color="#ff8fb0" />
-										</span>
-										<span className="block w-5">
-											<FlowerArt kind="daisy" />
-										</span>
-									</span>
-								)}
-								{has("staw") && (
-									<span
-										className="absolute block"
+										key={f.l}
+										className="anim-float pointer-events-none absolute z-[103] block"
 										style={{
-											left: "3%",
-											bottom: "2%",
-											width: "clamp(110px, 15%, 170px)",
+											left: `${f.l}%`,
+											top: `${f.t}%`,
+											width: f.w,
+											animationDelay: f.d,
 										}}
 									>
-										<PondArt />
-										<span className="anim-swim absolute left-[26%] top-[8%] block w-[22%]">
+										<ButterflyArt color={f.c} />
+									</span>
+								))}
+
+							{/* dekoracje: stoją w scenie i reagują na dotyk */}
+							{has("kwiatki") && (
+								<Toy
+									label={DECORATIONS_BY_ID.get("kwiatki")?.name ?? ""}
+									style={standing(decor.kwiatki, scene)}
+									anim="anim-wobble"
+									fresh={fresh === "kwiatki"}
+								>
+									<FlowerPatch kinds={["daisy", "tulip", "daisy"]} />
+								</Toy>
+							)}
+							{has("staw") && (
+								<Toy
+									label={DECORATIONS_BY_ID.get("staw")?.name ?? ""}
+									style={standing(decor.staw, scene)}
+									anim="anim-duck-hop"
+									fresh={fresh === "staw"}
+								>
+									<PondArt />
+									<span className="anim-swim absolute left-[26%] top-[8%] block w-[22%]">
+										<span className="village-duck block">
 											<DuckArt />
 										</span>
 									</span>
-								)}
-								{has("hustawka") && (
-									<span
-										className="absolute block"
-										style={{
-											left: "70%",
-											bottom: "15%",
-											width: "clamp(52px, 8%, 92px)",
-										}}
-									>
-										<TreeArt variant="spring" swing />
-									</span>
-								)}
-								{has("pomnik") && firstHatchedId !== undefined && (
-									<span
-										className="absolute flex flex-col items-center"
-										style={{ left: "26%", bottom: "8%" }}
-									>
-										<MonsterStage
-											id={firstHatchedId}
-											size={38}
-											animate={false}
-										/>
-										<span className="-mt-1 block w-14">
+								</Toy>
+							)}
+							{has("hustawka") && (
+								<Toy
+									label={DECORATIONS_BY_ID.get("hustawka")?.name ?? ""}
+									style={standing(decor.hustawka, scene)}
+									anim="anim-wobble"
+									fresh={fresh === "hustawka"}
+								>
+									<TreeArt variant="spring" swing />
+								</Toy>
+							)}
+							{has("pomnik") && firstHatchedId !== undefined && (
+								<Toy
+									label={DECORATIONS_BY_ID.get("pomnik")?.name ?? ""}
+									style={standing(decor.pomnik, scene)}
+									anim="anim-companion-hop"
+									fresh={fresh === "pomnik"}
+								>
+									<span className="flex flex-col items-center">
+										{/* złoty odlew — posąg, nie kolejny potworek na łące */}
+										<span className="village-statue">
+											<MonsterStage
+												id={firstHatchedId}
+												size={decor.pomnik.width * 0.72}
+												animate={false}
+											/>
+										</span>
+										<span className="-mt-1.5 block w-full">
 											<PedestalArt />
 										</span>
 									</span>
-								)}
-							</div>
+								</Toy>
+							)}
 
-							{/* pas budynków: kontener o zerowej wysokości NA linii wzgórz —
-					    każdy budynek kotwiczy stopę do gruntu (bottom: dy) */}
-							<div
-								className="pointer-events-none absolute inset-x-0 z-20"
-								style={{ top: GROUND_LINE_TOP }}
-							>
-								{/* zieleń w lukach działek: te same kotwice co budynki (stopa
-						    przez bottom: dy), więc drzewa STOJĄ na zboczu, nie pływają */}
-								{greenery.map((g, i) => (
-									<span
-										key={`${g.kind}-${i}`}
-										aria-hidden="true"
-										className="absolute block"
-										style={{
-											left: g.left,
-											bottom: g.dy,
-											width: g.width,
-											zIndex: g.z,
-										}}
-									>
-										{g.kind === "tree" ? (
-											<TreeArt variant={g.variant} />
-										) : (
-											<BushArt />
-										)}
-									</span>
-								))}
-								{BUILDINGS.map((b) => {
-									const level = buildingLevel(village, b.id)
-									const plot = plots[b.id]
-									const cost = nextLevelCost(village, b.id)
-									return (
-										<button
-											key={b.id}
-											type="button"
-											onClick={() => openPlot(b.id)}
-											aria-label={`${b.name}${level === 0 ? " (do zbudowania)" : ""}`}
-											className="pointer-events-auto absolute flex min-h-16 min-w-16 touch-manipulation flex-col items-center active:scale-95"
-											style={{
-												left: plot.left,
-												bottom: plot.dy,
-												width: plot.width,
-												zIndex: plot.z,
-											}}
-										>
-											{/* podest działki pod stopą artu: wydeptany placyk + cień
-									    kontaktowy — budynek stoi NA łące, nie jest wklejony */}
-											<PlotGround>
-												<BuildingArt
-													id={b.id}
-													level={Math.max(1, level)}
-													size="100%"
-													silhouette={level === 0}
-												/>
-											</PlotGround>
-											{/* Fontanna Marzeń: odbicie wymarzonego potworka w wodzie
+							{greenery.map((g, i) => (
+								<span
+									key={`${g.kind}-${i}`}
+									aria-hidden="true"
+									className="pointer-events-none absolute block"
+									style={standing(g, scene)}
+								>
+									{g.kind === "tree" ? (
+										<TreeArt variant={g.variant} />
+									) : (
+										<BushArt />
+									)}
+								</span>
+							))}
+
+							{BUILDINGS.map((b) => (
+								<PlotButton
+									key={b.id}
+									id={b.id}
+									name={b.name}
+									plot={plots[b.id]}
+									scene={scene}
+									level={buildingLevel(village, b.id)}
+									cost={nextLevelCost(village, b.id)}
+									iskierki={iskierki}
+									fresh={fresh === b.id}
+									onOpen={openPlot}
+								>
+									{/* Fontanna Marzeń: odbicie wymarzonego potworka w wodzie
 									    (dolna ćwiartka artu = basen) */}
-											{b.id === "fontanna" &&
-												fontanna >= MAX_BUILDING_LEVEL &&
-												dreamMonsterId !== null && (
-													<span
-														className="pointer-events-none absolute left-1/2 opacity-30"
-														style={{
-															bottom: "12%",
-															width: "26%",
-															transform: "translateX(-50%) scaleY(-1)",
-														}}
-													>
-														<MonsterSvg
-															id={dreamMonsterId}
-															size="100%"
-															animate={false}
-															className="monster-silhouette"
-														/>
-													</span>
-												)}
-											{level === 0 && cost !== null && (
-												<span
-													className={`-mt-2 rounded-full px-2.5 py-0.5 text-sm font-extrabold shadow ${
-														iskierki >= cost
-															? "bg-gradient-to-r from-amber-300 to-orange-400 text-white"
-															: "bg-white/90 text-slate-500"
-													}`}
-												>
-													✨{cost}
-												</span>
-											)}
-										</button>
-									)
-								})}
-							</div>
+									{b.id === "fontanna" &&
+										fontanna >= MAX_BUILDING_LEVEL &&
+										dreamMonsterId !== null && (
+											<span
+												className="pointer-events-none absolute left-1/2 opacity-30"
+												style={{
+													bottom: "12%",
+													width: "26%",
+													transform: "translateX(-50%) scaleY(-1)",
+												}}
+											>
+												<MonsterSvg
+													id={dreamMonsterId}
+													size="100%"
+													animate={false}
+													className="monster-silhouette"
+												/>
+											</span>
+										)}
+								</PlotButton>
+							))}
 
 							{/* mieszkańcy przy budynkach */}
-							{activeSpots
-								.slice(0, residentIds.length)
-								.map(([bid, spot], i) => {
-									const id = residentIds[i]
-									if (id === undefined) return null
-									return (
-										<Resident
-											key={id}
-											id={id}
-											{...layoutResident(plots[bid], spot.dx, scene)}
-											mode={spot.mode}
-											cheerNonce={cheerNonce}
-										/>
-									)
-								})}
-
-							{/* wędrowcy */}
-							{wanderers.map(({ id, params }, i) => (
-								<WanderingMonster
-									key={id}
-									id={id}
-									params={params}
-									isCompanion={id === companionId}
-									cheerNonce={i < 3 ? cheerNonce : 0}
+							{residents.map((r) => (
+								<VillageMonster
+									key={r.id}
+									id={r.id}
+									x={r.x}
+									y={r.y}
+									scene={scene}
+									size={monsterSize}
+									idle={r.mode === "play" ? "anim-bounce-slow" : ""}
+									asleep={r.mode === "doze"}
+									cheerNonce={cheerNonce}
 								/>
 							))}
 
-							{/* 🏕️ obóz wyprawy (WYMAGANY, gdy ktoś jest w drodze): namiot +
-					    mini-sylwetka podróżnika na stałym skraju łąki — dziecko zawsze
-					    wie, GDZIE jest jej potworek; tap → dymek z postępem x/y rund */}
+							<Herd
+								ids={wanderIds}
+								scene={scene}
+								size={monsterSize}
+								blocked={blocked}
+								residents={residents}
+								companionId={companionId}
+								night={night}
+								call={call}
+							/>
+
+							{/* obóz wyprawy (WYMAGANY, gdy ktoś jest w drodze): namiot +
+							    portret podróżnika — dziecko zawsze wie, GDZIE jest jego
+							    potworek; pasek = postęp, tap → dymek z x/y rund */}
 							{expedition && camp && (
-								<div
-									className="absolute z-[15]"
-									style={{ right: "2%", bottom: "2%" }}
-								>
+								<div className="absolute" style={standing(decor.oboz, scene)}>
 									{showCamp && (
 										<div className="absolute bottom-full right-0 w-max pb-1">
-											{/* dymek postępu wyprawy */}
 											<SpeechBubble
 												text={`🎒 ${travelerName}: ${camp.done}/${camp.total} rund`}
 											/>
@@ -723,31 +931,43 @@ export function VillageScreen() {
 										type="button"
 										onClick={() => setShowCamp((v) => !v)}
 										aria-label={`${travelerName} jest na wyprawie — pokaż postęp`}
-										className="flex min-h-16 min-w-16 touch-manipulation flex-col items-center active:scale-95"
+										className="relative block w-full touch-manipulation pt-6 active:scale-95"
 									>
-										<span className="block w-14 drop-shadow">
-											<TentArt />
+										<TentArt />
+										<span className="village-camp-portrait">
+											<MonsterStage
+												id={expedition.monsterId}
+												size={34}
+												animate={false}
+											/>
 										</span>
-										<MonsterSvg
-											id={expedition.monsterId}
-											size={36}
-											animate={false}
-											className="monster-silhouette opacity-80"
-										/>
+										<span className="village-camp-progress">
+											<span
+												style={{
+													width: `${Math.max(8, (camp.done / camp.total) * 100)}%`,
+												}}
+											/>
+										</span>
 									</button>
 								</div>
 							)}
 
-							{/* wieczór (zabawka maks latarni): przygasza scenę, latarnie świecą */}
+							{/* wieczór (zabawka maks latarni): okna, latarnie i fontanna
+							    oświetlają scenę */}
 							{night && (
-								<div className="pointer-events-none absolute inset-0 z-[120] bg-gradient-to-b from-indigo-950/70 via-indigo-900/40 to-indigo-950/25">
+								<div
+									className="anim-fade-in pointer-events-none absolute inset-0 z-[119] mix-blend-multiply"
+									style={{ background: nightFilter(plots, village) }}
+								/>
+							)}
+							{night && (
+								<div className="anim-fade-in pointer-events-none absolute inset-0 z-[120]">
 									{/* księżyc w miejscu słońca (podmiana, nie duet) */}
 									<SkyToggle active onToggle={toggleEvening}>
 										<MoonArt />
 									</SkyToggle>
 									{/* Tęcza nocą zamienia się w zorzę polarną (ta sama dekoracja);
-							    tylko górny pas nieba — szczyty gór zaczynają się ~16%,
-							    więc zorza nie nachodzi na góry ani budowle */}
+									    tylko górny pas nieba — nie nachodzi na góry ani budowle */}
 									{has("tecza") && (
 										<span className="absolute inset-x-0 top-0 h-[16%]">
 											<AuroraArt />
@@ -766,12 +986,22 @@ export function VillageScreen() {
 											✦
 										</span>
 									))}
+									{NIGHT_FIREFLIES.map((f) => (
+										<span
+											key={f.l}
+											className="anim-firefly village-firefly"
+											style={{
+												left: `${f.l}%`,
+												top: `${f.t}%`,
+												animationDelay: `-${f.d}s`,
+											}}
+										/>
+									))}
 								</div>
 							)}
 
-							{/* winieta: miękki cień przy krawędziach — scena jest dioramą,
-					    nie płaskim wypełnieniem; nad wszystkim prócz nakładki wieczoru */}
-							<div className="pointer-events-none absolute inset-0 z-[110] rounded-3xl shadow-[inset_0_0_48px_rgba(30,58,42,0.16)]" />
+							{/* winieta: miękki cień przy krawędziach — scena jest dioramą */}
+							<div className="pointer-events-none absolute inset-0 z-[110] rounded-3xl shadow-[inset_0_0_40px_rgba(30,58,42,0.14)]" />
 						</>
 					)}
 				</div>
@@ -797,7 +1027,10 @@ export function VillageScreen() {
 				<BuildReveal
 					id={reveal.id}
 					level={reveal.level}
-					onDone={() => setReveal(null)}
+					onDone={() => {
+						setReveal(null)
+						celebrateAt(reveal.id, plots[reveal.id])
+					}}
 				/>
 			)}
 		</main>

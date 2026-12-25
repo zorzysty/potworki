@@ -691,18 +691,40 @@ body {
 	}
 }
 
-/* wędrówka potworka po wiosce — przesuw w poziomie (--wander-x), tam i z powrotem.
-   Czas trwania per-potworek przez --stroll-dur; faza przez animation-delay (inline). */
-.anim-stroll {
-	animation: stroll var(--stroll-dur, 8s) ease-in-out infinite alternate;
+/* chód potworka po wiosce: kołyszące kroczki (przesuw robi transition na
+   .village-monster) */
+.anim-walk {
+	animation: walk 0.52s ease-in-out infinite;
+	transform-origin: center bottom;
 }
 
-@keyframes stroll {
-	0% {
-		transform: translateX(0);
-	}
+@keyframes walk {
+	0%,
+	50%,
 	100% {
-		transform: translateX(var(--wander-x, 60px));
+		transform: translateY(0) rotate(0);
+	}
+	25% {
+		transform: translateY(-6px) rotate(-5deg);
+	}
+	75% {
+		transform: translateY(-6px) rotate(5deg);
+	}
+}
+
+/* sen: spokojny oddech zamiast podskakiwania */
+.anim-snooze {
+	animation: snooze 3.6s ease-in-out infinite;
+	transform-origin: center bottom;
+}
+
+@keyframes snooze {
+	0%,
+	100% {
+		transform: scaleY(0.94);
+	}
+	50% {
+		transform: scaleY(0.99);
 	}
 }
 
@@ -713,6 +735,177 @@ body {
    stawałyby się szarymi bańkami i czarnymi kropkami. */
 .bldg-silhouette [data-decor] {
 	display: none;
+}
+.bldg-silhouette {
+	filter: brightness(0) saturate(0);
+	opacity: 0.3;
+}
+/* na scenie: jasna, mleczna zapowiedź zamiast ponurego cienia */
+.village-scene .bldg-silhouette {
+	filter: brightness(0) invert(1) drop-shadow(0 0 1.5px #6b56a8);
+	opacity: 0.72;
+}
+
+.village-scene {
+	position: relative;
+	isolation: isolate;
+	flex: 1;
+	width: 100%;
+	/* telefon w poziomie: lepiej przewinąć stronę niż zgnieść scenę */
+	min-height: 440px;
+	max-width: 64rem;
+	margin-inline: auto;
+	overflow: hidden;
+	border-radius: 1.5rem;
+	background: linear-gradient(
+		180deg,
+		#4fa9f2 0%,
+		#8ecbfa 14%,
+		#cfeafd 24%,
+		#fff0d4 31%,
+		#dcefe3 40%
+	);
+	box-shadow:
+		0 0 0 4px #ffffff,
+		0 7px 0 4px #e3d7c0;
+}
+
+/* punkt zerowej wielkości na stopie potworka: wszystko w środku kotwiczy się
+   do gruntu, a skala głębi rośnie od stóp */
+.village-monster {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	z-index: var(--depth);
+	transition: transform linear;
+	will-change: transform;
+}
+/* mówiący potworek wychodzi przed resztę, żeby dymek był czytelny */
+.village-monster:has(.village-bubble) {
+	z-index: 105;
+}
+.village-monster-shadow {
+	position: absolute;
+	transform: translate(-50%, -55%);
+	border-radius: 50%;
+	background: radial-gradient(closest-side, #1e3a2a59, transparent);
+}
+.village-monster-body {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	translate: -50% 0;
+}
+.village-bubble {
+	position: absolute;
+	left: 0;
+	width: max-content;
+	pointer-events: none;
+}
+
+/* iskra i krąg w miejscu zawołania potworków */
+.anim-call-ring {
+	animation: call-ring 0.9s ease-out forwards;
+}
+
+@keyframes call-ring {
+	0% {
+		transform: scale(0.2);
+		opacity: 0.95;
+	}
+	100% {
+		transform: scale(1.5);
+		opacity: 0;
+	}
+}
+
+/* tabliczki na działkach: cena budowy i strzałka „można ulepszyć" */
+.village-price {
+	position: relative;
+	margin-top: -13px;
+	padding: 1px 10px;
+	border: 2px solid #fff;
+	border-radius: 999px;
+	background: #fffcf5;
+	color: #7b6a8f;
+	font-size: 14px;
+	font-weight: 800;
+	white-space: nowrap;
+	box-shadow: 0 2px 0 #1e3a2a33;
+}
+/* zieleń = „stać cię": ta sama barwa na tabliczce, strzałce i pasku celu
+   (żółta ✨ znikała na pomarańczowym) */
+.village-price[data-ready="true"] {
+	background: #23813f;
+	color: #fff;
+}
+.village-upgrade {
+	position: absolute;
+	bottom: -14px;
+	left: 50%;
+	width: 28px;
+	height: 28px;
+	margin-left: -14px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: #23813f;
+	box-shadow: 0 2px 0 #1e3a2a33;
+}
+
+.village-statue {
+	/* statyczny filtr: rasteryzuje się raz */
+	filter: grayscale(1) sepia(1) saturate(2.2) hue-rotate(-6deg) brightness(1.08);
+}
+/* tap w staw: sama kaczka podskakuje, woda stoi */
+.anim-duck-hop .village-duck {
+	animation: companion-hop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.village-camp-portrait {
+	position: absolute;
+	top: 0;
+	right: 4%;
+	display: grid;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	border: 3px solid #fff;
+	border-radius: 50%;
+	background: #e6f3ff;
+	box-shadow: 0 2px 0 #1e3a2a33;
+}
+.village-camp-progress {
+	display: block;
+	height: 10px;
+	margin: 2px 8% 0;
+	padding: 2px;
+	border-radius: 999px;
+	background: #fff;
+	box-shadow: 0 2px 0 #1e3a2a33;
+}
+.village-camp-progress > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #ffd66b, #ff9f3d);
+}
+.anim-fade-in {
+	animation: fade-in 0.6s ease-out both;
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+.village-firefly {
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #fff3a6;
+	box-shadow: 0 0 10px 4px #ffe27a99;
 }
 
 /* promienie słońca: bardzo wolny obrót HTML-owego wrappera (kompozytor) */
@@ -1421,6 +1614,22 @@ button:focus-visible {
 	box-shadow: 0 3px 0 #e8ddc7;
 	text-align: left;
 }
+/* stać cię! — pasek celu zamienia się w zaproszenie do budowy */
+.village-goal-ready {
+	justify-content: space-between;
+	border-color: #e7ba58;
+	background: #fff3cc;
+	box-shadow: 0 3px 0 #e8c987;
+}
+.village-goal-cta {
+	flex-shrink: 0;
+	padding: 6px 14px;
+	border-radius: 999px;
+	background: #23813f;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 800;
+}
 .village-goal-done {
 	justify-content: center;
 	border-color: #e7ba58;
@@ -1798,7 +2007,7 @@ button:focus-visible {
 		transparent
 	);
 }
-/* Wioska nie przewija się — sticky nagłówek z welonem i miejscem na jego
+/* Wioska mieści się na ekranie — sticky nagłówek z welonem i miejscem na jego
    miękką krawędź to pusty pas nad sceną; tu nagłówek jest statyczny. */
 .village-screen {
 	gap: 12px;
@@ -3428,27 +3637,15 @@ button:focus-visible {
 	.village-sheet-header > .text-2xl {
 		font-size: 21px;
 	}
-	.village-stock-row {
-		grid-template-columns: 48px minmax(0, 1fr);
-	}
-	.village-stock-row > :first-child {
-		width: 48px;
-	}
-	.village-stock-row > :last-child {
-		grid-column: 2;
-		justify-self: start;
-	}
+	.village-stock-row,
 	.village-building-row {
-		grid-template-columns: 48px minmax(0, 1fr);
-		gap: 8px 12px;
+		grid-template-columns: 52px minmax(0, 1fr) auto;
+		gap: 10px;
+		padding: 10px 12px;
 	}
+	.village-stock-row > :first-child,
 	.village-building-row > :first-child {
-		width: 48px;
-		grid-row: span 2;
-	}
-	.village-building-row > :last-child {
-		grid-column: 2;
-		justify-self: start;
+		width: 52px;
 	}
 	.village-building-preview {
 		height: 168px;
