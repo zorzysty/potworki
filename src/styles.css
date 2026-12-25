@@ -103,10 +103,12 @@ body {
 
 /* ---------- animacje potworków (wnętrza SVG) ---------- */
 
+/* na korzeniu <svg>, nie na <g>: pudełko CSS animuje kompozytor, więc podskok
+   nie przemalowuje potworka. Dystans w % (5 jednostek viewBoxu 200), żeby
+   kapelusz (.anim-hat-bob) jechał równo na każdym rozmiarze. */
 .monster-bob {
-	animation: bob 2.4s ease-in-out infinite;
-	transform-box: fill-box;
-	transform-origin: center bottom;
+	animation: monster-bob 2.4s ease-in-out infinite;
+	transform-origin: center 95%;
 }
 
 .monster-eyes {
@@ -127,6 +129,16 @@ body {
 	animation: aura-pulse 2.8s ease-in-out infinite;
 	transform-box: fill-box;
 	transform-origin: center;
+}
+
+@keyframes monster-bob {
+	0%,
+	100% {
+		transform: translateY(0) scaleY(1);
+	}
+	50% {
+		transform: translateY(-2.5%) scaleY(1.02);
+	}
 }
 
 @keyframes bob {
@@ -154,11 +166,11 @@ body {
 @keyframes aura-pulse {
 	0%,
 	100% {
-		opacity: 0.16;
+		opacity: 0.7;
 		transform: scale(1);
 	}
 	50% {
-		opacity: 0.3;
+		opacity: 1;
 		transform: scale(1.06);
 	}
 }
@@ -1566,10 +1578,24 @@ button:focus-visible {
 
 /* Shared catalog screens: responsive shell, progress summary, and filters. */
 .app-catalog {
+	position: relative;
+	isolation: isolate;
 	overflow-x: clip;
+	background: #f6f3ec;
+}
+/* gradienty na osobnej warstwie wielkości okna: kafle Kolekcji
+   (content-visibility) zmieniają wysokość dokumentu w trakcie scrolla, a tło
+   liczone od tej wysokości przemalowywało wtedy cały ekran z potworkami */
+.app-catalog::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
 	background:
 		radial-gradient(ellipse at 12% 0, #f7e6bd, transparent 55%),
-		radial-gradient(ellipse at 95% 65%, #e6def4, transparent 60%), #f6f3ec;
+		radial-gradient(ellipse at 95% 65%, #e6def4, transparent 60%);
+	pointer-events: none;
+	will-change: transform;
 }
 .app-catalog > div:first-child {
 	max-width: 1120px;

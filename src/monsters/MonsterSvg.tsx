@@ -1,13 +1,16 @@
-import { useId } from "react"
+import { memo, useId } from "react"
 import { MONSTERS } from "./catalog"
+import { Crown, legendOf } from "./legends"
 import {
+	Arms,
 	Aura,
 	Belly,
 	bodyPath,
-	Crown,
+	Cheeks,
 	Eyes,
 	Feet,
 	GalaxyStars,
+	Gloss,
 	Mouth,
 	PALETTES,
 	PatternLayer,
@@ -22,74 +25,121 @@ interface Props {
 	className?: string
 }
 
-export function MonsterSvg({
+// memo + prymitywne propsy: art zależy tylko od `id`, więc render ekranu nie
+// rekonsyliuje kilkudziesięciu węzłów na potworka.
+export const MonsterSvg = memo(function MonsterSvg({
 	id,
 	size = 160,
 	animate = true,
-	className,
+	className = "",
 }: Props) {
 	const uid = useId()
 	const monster = MONSTERS[id]
 	if (!monster) return null
 	const { dna } = monster
+	const legend = legendOf(id)
 	const pal =
-		PALETTES[dna.palette] ?? (PALETTES[0] as NonNullable<(typeof PALETTES)[0]>)
-	const rainbow = dna.palette === 7
-	const bodyFill = rainbow ? `url(#rb-${uid})` : pal.base
+		legend?.palette ??
+		PALETTES[dna.palette] ??
+		(PALETTES[0] as NonNullable<(typeof PALETTES)[0]>)
+	const aura = legend !== undefined || dna.accessory === "aura"
+	// uszy i rogi wystają zza korony; czułek i listek weszłyby jej w drogę
+	const topper = !legend || dna.topper === 1 || dna.topper === 2
+	// gradient bryły liczy się od bboxa kształtu, więc jeden cieniuje osobno
+	// tułów, rączki, stópki, uszy i skrzydła
+	const skin = `url(#skin-${uid})`
 	const path = bodyPath(dna.body)
+	const galaxy = dna.palette === 6
+	// clip jest drogi w rastrze — tylko gdy jest co przycinać
+	const clipped = galaxy || dna.pattern !== 0
+	const ink = {
+		stroke: pal.outline,
+		strokeWidth: 5,
+		strokeLinejoin: "round" as const,
+	}
+	const eyes = <Eyes variant={dna.eyes} palette={pal} />
 	return (
 		<svg
 			viewBox="0 0 200 200"
 			width={size}
 			height={size}
-			className={className}
+			// podskok na korzeniu <svg> (pudełko CSS → kompozytor), nie na <g>
+			className={animate ? `monster-bob ${className}` : className || undefined}
 			role="img"
 			aria-label={monster.name}
 		>
-			<defs>
-				{rainbow && (
-					<linearGradient id={`rb-${uid}`} x1="0" y1="0" x2="1" y2="1">
-						<stop offset="0%" stopColor="#FF9AA2" />
-						<stop offset="25%" stopColor="#FFDAC1" />
-						<stop offset="50%" stopColor="#E2F0CB" />
-						<stop offset="75%" stopColor="#B5EAD7" />
-						<stop offset="100%" stopColor="#C7CEEA" />
-					</linearGradient>
-				)}
+			{/* gradienty i clip bez <defs>: same się nie rysują, a to węzeł mniej */}
+			<radialGradient id={`skin-${uid}`} cx="0.34" cy="0.24" r="0.86">
+				<stop offset="0" stopColor={pal.light} />
+				<stop offset="0.46" stopColor={pal.base} />
+				<stop offset="0.73" stopColor={pal.base} />
+				<stop offset="0.78" stopColor={pal.shade} />
+			</radialGradient>
+			{legend && (
+				<linearGradient
+					id={`rb-${uid}`}
+					x1={legend.axis[0]}
+					y1={legend.axis[1]}
+					x2={legend.axis[2]}
+					y2={legend.axis[3]}
+				>
+					{legend.stops.map(([offset, color]) => (
+						<stop key={`${offset}${color}`} offset={offset} stopColor={color} />
+					))}
+				</linearGradient>
+			)}
+			{aura && (
+				<radialGradient id={`glow-${uid}`}>
+					<stop offset="0.6" stopColor={pal.accent} stopOpacity="0.36" />
+					<stop offset="1" stopColor={pal.accent} stopOpacity="0" />
+				</radialGradient>
+			)}
+			{clipped && (
 				<clipPath id={`clip-${uid}`}>
 					<path d={path} />
 				</clipPath>
-			</defs>
-			<g className={animate ? "monster-bob" : undefined}>
-				{/* legendarne mają koronę I aurę */}
-				{(dna.accessory === "aura" || dna.accessory === "crown") && (
-					<Aura palette={pal} />
-				)}
-				{dna.accessory === "wings" && <Wings palette={pal} />}
-				<Feet palette={pal} fill={rainbow ? "#C7CEEA" : pal.base} />
-				<path
-					d={path}
-					fill={bodyFill}
-					stroke={pal.outline}
-					strokeWidth={5}
-					strokeLinejoin="round"
+			)}
+			{/* legendarne mają koronę I aurę */}
+			{aura && (
+				<Aura
+					palette={pal}
+					fill={`url(#glow-${uid})`}
+					animate={animate}
+					sparks={legend?.sparks}
 				/>
-				<g clipPath={`url(#clip-${uid})`}>
-					<Belly palette={pal} />
-					<PatternLayer variant={dna.pattern} palette={pal} />
-					{dna.palette === 6 && <GalaxyStars />}
-				</g>
-				{/* korona zastępuje topper, żeby nie kolidowały na czubku głowy */}
-				{dna.accessory === "crown" ? (
-					<Crown />
-				) : (
-					<Topper variant={dna.topper} palette={pal} />
-				)}
-				<g className={animate ? "monster-eyes" : undefined}>
-					<Eyes variant={dna.eyes} palette={pal} />
-				</g>
-				<Mouth variant={dna.mouth} palette={pal} />
-			</g>
+			)}
+			{dna.accessory === "wings" && <Wings palette={pal} fill={skin} />}
+			<Arms body={dna.body} mouth={dna.mouth} palette={pal} fill={skin} />
+			{topper && (
+				<Topper
+					variant={dna.topper}
+					body={dna.body}
+					palette={pal}
+					fill={skin}
+				/>
+			)}
+			<path
+				d={path}
+				fill={legend ? `url(#rb-${uid})` : skin}
+				{...(clipped ? null : ink)}
+			/>
+			{clipped && (
+				<>
+					<g clipPath={`url(#clip-${uid})`}>
+						{galaxy && <GalaxyStars />}
+						<PatternLayer variant={dna.pattern} palette={pal} />
+					</g>
+					{/* kontur dopiero tu: zakrywa krawędź przyciętego wzoru */}
+					<path d={path} fill="none" {...ink} />
+				</>
+			)}
+			<Belly palette={pal} />
+			<Cheeks body={dna.body} />
+			<Gloss body={dna.body} />
+			<Feet palette={pal} fill={skin} />
+			{legend && <Crown body={dna.body} art={legend.crown} />}
+			{animate ? <g className="monster-eyes">{eyes}</g> : eyes}
+			<Mouth variant={dna.mouth} palette={pal} />
 		</svg>
 	)
-}
+})

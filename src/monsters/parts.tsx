@@ -1,21 +1,108 @@
+// Części potworków. Wygląd „winylowej zabawki": światło z lewej góry, bryła i
+// sierp cienia z jednego gradientu, kontur w ciemniejszym tonie palety.
+//
+// BUDŻET WYDAJNOŚCI (kolekcja i wioska rysują dziesiątki sztuk naraz): kształty
+// o tym samym wypełnieniu są sklejone w JEDNĄ ścieżkę (`dot`/`star4`/`both`),
+// liczoną raz jako stała modułu, nigdy w renderze; zero filtrów, masek i
+// rozmyć — miękkość dają wyłącznie gradienty.
+
 export interface Palette {
+	light: string // rozświetlenie bryły (lewa góra)
 	base: string
+	shade: string // cień bryły (prawy dół)
 	belly: string
 	accent: string
 	outline: string
+	iris: string
+	glow: string // jasny dół tęczówki
 }
 
-// 0–5 zwykłe, 6 galaktyczna (epickie), 7 tęczowa (legendarne — gradient w MonsterSvg)
+// 0–5 zwykłe, 6 galaktyczna (epickie), 7 tęczowa (legendarne — tu rączki,
+// stópki i powieki; tułów i pozostałe rody mają kolory w legends.tsx)
 export const PALETTES: Palette[] = [
-	{ base: "#8FD9A8", belly: "#EAFBEF", accent: "#3F9D63", outline: "#2F7A4C" },
-	{ base: "#FFB37A", belly: "#FFE9D6", accent: "#E07B39", outline: "#B65E27" },
-	{ base: "#7FC8F0", belly: "#E2F4FF", accent: "#3D86C6", outline: "#2E6CA3" },
-	{ base: "#FFD95E", belly: "#FFF3C4", accent: "#D9A514", outline: "#A87F0E" },
-	{ base: "#FF9FC2", belly: "#FFE3EE", accent: "#E2619A", outline: "#B94A7B" },
-	{ base: "#B9A7F5", belly: "#ECE5FF", accent: "#7C5CF0", outline: "#5F45C4" },
-	{ base: "#5C4B8F", belly: "#8D7EC9", accent: "#FFD95E", outline: "#3D3163" },
-	{ base: "#FFFFFF", belly: "#FFFFFF", accent: "#FF5E8A", outline: "#7C5CF0" },
+	{
+		light: "#C2F5CC",
+		base: "#7FD99C",
+		shade: "#48B077",
+		belly: "#EFFCE9",
+		accent: "#2F9A5F",
+		outline: "#216B45",
+		iris: "#1F8A5B",
+		glow: "#7BE8A0",
+	},
+	{
+		light: "#FFD9A8",
+		base: "#FFAA66",
+		shade: "#EC7A3C",
+		belly: "#FFF0DC",
+		accent: "#DC6526",
+		outline: "#A24A1B",
+		iris: "#B4531A",
+		glow: "#FFB454",
+	},
+	{
+		light: "#BDEBFF",
+		base: "#6FC3F5",
+		shade: "#3C92DA",
+		belly: "#E9F8FF",
+		accent: "#2C78C4",
+		outline: "#22588F",
+		iris: "#1F6FC0",
+		glow: "#6FD6FF",
+	},
+	{
+		light: "#FFF2A6",
+		base: "#FFD54A",
+		shade: "#F0A51F",
+		belly: "#FFF9DC",
+		accent: "#DD8E12",
+		outline: "#94650B",
+		iris: "#A8650C",
+		glow: "#FFCB3D",
+	},
+	{
+		light: "#FFD0E2",
+		base: "#FF94BC",
+		shade: "#E85F98",
+		belly: "#FFEFF5",
+		accent: "#D9468A",
+		outline: "#A03468",
+		iris: "#B93A8C",
+		glow: "#FF9AD5",
+	},
+	{
+		light: "#DDD0FF",
+		base: "#B19BF7",
+		shade: "#8262E2",
+		belly: "#F2ECFF",
+		accent: "#6C48E0",
+		outline: "#4E35AB",
+		iris: "#5B3FD0",
+		glow: "#A9A0FF",
+	},
+	{
+		light: "#9A78E8",
+		base: "#5F47A8",
+		shade: "#2C2060",
+		belly: "#9C86E0",
+		accent: "#FFD95E",
+		outline: "#271B55",
+		iris: "#7A3FD6",
+		glow: "#FF8CF0",
+	},
+	{
+		light: "#F3EBFF",
+		base: "#CFC0FF",
+		shade: "#9C86EE",
+		belly: "#FFFDF7",
+		accent: "#FF4F86",
+		outline: "#5F45C4",
+		iris: "#7C4DFF",
+		glow: "#FF9ADF",
+	},
 ]
+
+const INK = "#2A2140"
 
 const BODY_PATHS = [
 	// blob
@@ -32,31 +119,163 @@ const BODY_PATHS = [
 	"M100 50 C135 50 160 60 162 90 L164 140 C164 170 140 180 100 180 C60 180 36 170 36 140 L38 90 C40 60 65 50 100 50 Z",
 ]
 
+// Punkty zaczepienia per kształt tułowia: [lewy bark x, prawy bark x, y barków,
+// przesunięcie uszu/rogów do środka, przesunięcie korony/czułka w dół]
+const ANCHORS: [number, number, number, number, number][] = [
+	[42, 159, 120, 0, 0],
+	[34, 166, 122, 0, 0],
+	[45, 155, 122, 9, 2],
+	[46, 157, 120, 4, 1],
+	[54, 146, 120, 2, 0],
+	[40, 161, 122, -4, 6],
+]
+
 export function bodyPath(body: number): string {
 	return BODY_PATHS[body] ?? (BODY_PATHS[0] as string)
 }
 
+export function anchors(body: number) {
+	return ANCHORS[body] ?? (ANCHORS[0] as (typeof ANCHORS)[0])
+}
+
+export const n = (v: number, digits = 1) =>
+	Math.round(v * 10 ** digits) / 10 ** digits
+
+// koło jako fragment `d` — wiele kół w jednym węźle DOM
+export const dot = (x: number, y: number, r: number) =>
+	`M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`
+
+// czteroramienna gwiazdka jako fragment `d`
+export const star4 = (x: number, y: number, r: number) => {
+	const k = r * 0.24
+	return `M${x} ${n(y - r)}Q${n(x + k)} ${n(y - k)} ${n(x + r)} ${y}Q${n(x + k)} ${n(y + k)} ${x} ${n(y + r)}Q${n(x - k)} ${n(y + k)} ${n(x - r)} ${y}Q${n(x - k)} ${n(y - k)} ${x} ${n(y - r)}Z`
+}
+
+// Przesuwa ścieżkę, opcjonalnie odbijając ją w poziomie. Tylko komendy
+// bezwzględne z parami „x y" (M/L/C/Q/Z) — łuki `a` i `H`/`V` tu nie wejdą.
+const place = (d: string, dx: number, dy: number, mirror = false) =>
+	d.replace(
+		/(-?[\d.]+) (-?[\d.]+)/g,
+		(_, x, y) => `${n(dx + (mirror ? -x : +x))} ${n(dy + +y)}`,
+	)
+
+// lewy kształt + jego odbicie względem osi potworka, w jednym `d`
+const both = (d: string, dx = 0, dy = 0) =>
+	place(d, dx, dy) + place(d, 200 - dx, dy, true)
+
+// Połysk na czole
+export function Gloss({ body }: { body: number }) {
+	const inset = anchors(body)[3]
+	return (
+		<path
+			d="M57 84C57 70 66 58 79 54C84 53 85 58 81 61C72 66 67 73 65 84C64 90 57 90 57 84Z"
+			transform={`translate(${body === 4 ? 4 : inset} ${body === 5 ? 6 : inset})`}
+			fill="#fff"
+			opacity={0.55}
+		/>
+	)
+}
+
+const ARM_DOWN =
+	"M10 -10C-6 -10 -20 6 -21 20C-22 32 -7 35 -2 25C1 18 6 14 12 14Z"
+const ARM_UP =
+	"M10 12C-6 12 -20 -4 -23 -20C-25 -32 -10 -36 -5 -25C-2 -17 4 -13 12 -12Z"
+
+// [body][mouth]
+const ARMS = ANCHORS.map(([left, right, y]) =>
+	[0, 1, 2, 3].map(
+		(mouth) =>
+			place(mouth === 1 ? ARM_UP : ARM_DOWN, left, y) +
+			place(mouth === 1 || mouth === 3 ? ARM_UP : ARM_DOWN, right, y, true),
+	),
+)
+
+// Rączki za tułowiem. Poza wynika z buzi: śmiech = ręce w górę, język = macha.
+export function Arms({
+	body,
+	mouth,
+	palette,
+	fill,
+}: {
+	body: number
+	mouth: number
+	palette: Palette
+	fill: string
+}) {
+	return (
+		<path
+			d={ARMS[body]?.[mouth]}
+			fill={fill}
+			stroke={palette.outline}
+			strokeWidth={4.5}
+			strokeLinejoin="round"
+		/>
+	)
+}
+
+const TOENAILS =
+	dot(60, 186, 3.6) +
+	dot(71.5, 187, 3.6) +
+	dot(83, 186, 3.6) +
+	dot(117, 186, 3.6) +
+	dot(128.5, 187, 3.6) +
+	dot(140, 186, 3.6)
+
+// Stópki przed tułowiem, z jasnymi pazurkami
 export function Feet({ palette, fill }: { palette: Palette; fill: string }) {
 	return (
-		<g stroke={palette.outline} strokeWidth={4}>
-			<ellipse cx={72} cy={183} rx={16} ry={10} fill={fill} />
-			<ellipse cx={128} cy={183} rx={16} ry={10} fill={fill} />
-		</g>
+		<>
+			<path
+				d="M50 187C48 175 58 169 72 169C86 169 95 175 93 187C92 194 51 194 50 187ZM107 187C105 175 114 169 128 169C142 169 152 175 150 187C149 194 108 194 107 187Z"
+				fill={fill}
+				stroke={palette.outline}
+				strokeWidth={4.5}
+				strokeLinejoin="round"
+			/>
+			<path d={TOENAILS} fill={palette.belly} />
+		</>
 	)
 }
 
 export function Belly({ palette }: { palette: Palette }) {
 	return (
 		<ellipse
-			cx={100}
-			cy={146}
-			rx={40}
-			ry={30}
+			cx={99}
+			cy={150}
+			rx={39}
+			ry={29}
 			fill={palette.belly}
-			opacity={0.9}
+			opacity={0.88}
 		/>
 	)
 }
+
+const CHEEKS = dot(62, 113, 8.5) + dot(138, 113, 8.5)
+const CHEEKS_NARROW = dot(66, 113, 8.5) + dot(134, 113, 8.5)
+
+// Rumieńce — pod oczami, przycięte tułowiem
+export function Cheeks({ body }: { body: number }) {
+	return (
+		<path
+			d={body === 4 ? CHEEKS_NARROW : CHEEKS}
+			fill="#FF5C8A"
+			opacity={0.38}
+		/>
+	)
+}
+
+const SPOTS =
+	dot(60, 68, 8) +
+	dot(78, 54, 4.5) +
+	dot(141, 62, 9) +
+	dot(124, 51, 4) +
+	dot(155, 82, 4.5) +
+	dot(47, 126, 8) +
+	dot(56, 143, 4.5) +
+	dot(154, 128, 9) +
+	dot(145, 147, 5) +
+	dot(60, 166, 6) +
+	dot(141, 168, 5)
 
 export function PatternLayer({
 	variant,
@@ -66,104 +285,114 @@ export function PatternLayer({
 	palette: Palette
 }) {
 	if (variant === 1) {
-		const dots: [number, number][] = [
-			[62, 80],
-			[140, 72],
-			[55, 125],
-			[150, 120],
-			[80, 60],
-			[122, 95],
-		]
-		return (
-			<g fill={palette.accent} opacity={0.3}>
-				{dots.map(([x, y]) => (
-					<circle key={`${x}-${y}`} cx={x} cy={y} r={7} />
-				))}
-			</g>
-		)
+		// kropki różnej wielkości, omijają twarz i brzuszek
+		return <path d={SPOTS} fill={palette.accent} opacity={0.42} />
 	}
 	if (variant === 2) {
+		// tygrysie paski: kliny z boków zwężające się ku środkowi + pasek na czole
 		return (
-			<g fill={palette.accent} opacity={0.22} transform="rotate(-20 100 100)">
-				<rect x={10} y={60} width={180} height={14} rx={7} />
-				<rect x={10} y={95} width={180} height={14} rx={7} />
-				<rect x={10} y={130} width={180} height={14} rx={7} />
-			</g>
+			<path
+				d="M20 62Q48 62 66 74Q44 76 20 78ZM20 104Q46 104 60 122Q40 120 20 122ZM20 142Q48 140 62 156Q42 158 20 160ZM180 62Q152 62 134 74Q156 76 180 78ZM180 104Q154 104 140 122Q160 120 180 122ZM180 142Q152 140 138 156Q158 158 180 160ZM92 30H108Q108 50 100 60Q92 50 92 30Z"
+				fill={palette.accent}
+				opacity={0.5}
+			/>
 		)
 	}
 	if (variant === 3) {
-		return <circle cx={138} cy={75} r={26} fill={palette.belly} opacity={0.4} />
+		// łatka na boku pyszczka: obejmuje prawe oko
+		return (
+			<path
+				d="M98 88C95 70 108 58 124 60C142 57 153 70 152 86C155 104 143 117 126 115C110 117 100 106 98 88Z"
+				fill={palette.belly}
+				opacity={0.8}
+			/>
+		)
 	}
 	return null
 }
 
+const GALAXY_STARS =
+	star4(62, 72, 6) +
+	star4(145, 108, 7) +
+	star4(128, 58, 4.5) +
+	star4(52, 132, 4.5) +
+	star4(146, 152, 5) +
+	dot(82, 58, 1.8) +
+	dot(108, 54, 1.5) +
+	dot(150, 82, 1.8) +
+	dot(48, 104, 1.8) +
+	dot(62, 156, 1.6) +
+	dot(156, 128, 1.5)
+
+// Mgławica i gwiazdy — wspólne dla wszystkich galaktycznych
 export function GalaxyStars() {
-	const stars: [number, number, number][] = [
-		[65, 70, 2.5],
-		[135, 60, 2],
-		[55, 110, 2],
-		[148, 105, 2.5],
-		[90, 65, 1.5],
-		[115, 168, 2],
-	]
 	return (
-		<g fill="#FFF6CF">
-			{stars.map(([x, y, r]) => (
-				<circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
-			))}
-		</g>
+		<>
+			<path
+				d="M20 134C52 118 58 92 92 74C122 58 150 62 184 38V68C152 86 128 82 100 98C70 116 62 146 20 164Z"
+				fill="#FF7BE5"
+				opacity={0.2}
+			/>
+			<path d={GALAXY_STARS} fill="#FFF6CF" />
+		</>
 	)
 }
 
-function EyePair({
-	cy,
-	r,
-	palette,
-	sleepy,
-	sparkly,
-}: {
-	cy: number
-	r: number
-	palette: Palette
-	sleepy?: boolean
-	sparkly?: boolean
-}) {
-	const eyes = [78, 122]
-	return (
-		<g>
-			{eyes.map((cx) => (
-				<g key={cx}>
-					<circle
-						cx={cx}
-						cy={cy}
-						r={r}
-						fill="#fff"
-						stroke={palette.outline}
-						strokeWidth={3.5}
-					/>
-					<circle
-						cx={cx + 2}
-						cy={sleepy ? cy + 5 : cy + 2}
-						r={r * 0.45}
-						fill="#2A2140"
-					/>
-					<circle cx={cx - 1.5} cy={cy - 2} r={r * 0.16} fill="#fff" />
-					{sparkly && (
-						<circle cx={cx + 5} cy={cy + 5.5} r={r * 0.12} fill="#fff" />
-					)}
-					{sleepy && (
-						<path
-							d={`M${cx - r} ${cy - 3} A${r} ${r} 0 0 1 ${cx + r} ${cy - 3} L${cx + r} ${cy - r - 2} L${cx - r} ${cy - r - 2} Z`}
-							fill={palette.base === "#FFFFFF" ? palette.belly : palette.base}
-							stroke={palette.outline}
-							strokeWidth={3}
-						/>
-					)}
-				</g>
-			))}
-		</g>
-	)
-}
+// Oczy: lista [cx, cy, r] sklejona warstwami — białko, tęczówka, dolny blask,
+// źrenica, refleksy — więc troje oczu kosztuje tyle węzłów co jedno.
+const EYE_SETS: [number, number, number][][] = [
+	[
+		[78, 89, 16.5],
+		[122, 89, 16.5],
+	],
+	[[100, 86, 25]],
+	[
+		[78, 89, 16],
+		[122, 89, 16],
+	],
+	[
+		[78, 88, 18],
+		[122, 88, 18],
+	],
+	[
+		[77, 94, 14],
+		[123, 94, 14],
+		[100, 69, 11],
+	],
+]
+
+// warstwy `d` per wariant oczu
+const EYE_ART = EYE_SETS.map((eyes, variant) => {
+	const sleepy = variant === 2
+	const sparkly = variant === 3
+	const layer = (f: (x: number, y: number, r: number) => string) =>
+		eyes.map(([x, y, r]) => f(x, sleepy ? y + 3 : y, r)).join("")
+	return {
+		white: eyes.map(([x, y, r]) => dot(x, y, r)).join(""),
+		iris: layer((x, y, r) => dot(x + r * 0.05, y + r * 0.08, r * 0.7)),
+		glow: layer((x, y, r) => {
+			const w = r * 0.56
+			return `M${n(x + r * 0.05 - w)} ${n(y + r * 0.26)}a${n(w)} ${n(w)} 0 0 0 ${n(2 * w)} 0Z`
+		}),
+		pupil: layer((x, y, r) => dot(x + r * 0.05, y + r * 0.06, r * 0.42)),
+		glint: layer((x, y, r) =>
+			sparkly
+				? dot(x - r * 0.22, y - r * 0.24, r * 0.29) +
+					dot(x + r * 0.34, y + r * 0.32, r * 0.19) +
+					dot(x - r * 0.24, y + r * 0.42, r * 0.1)
+				: dot(x - r * 0.24, y - r * (sleepy ? 0.1 : 0.28), r * 0.23) +
+					dot(x + r * 0.34, y + r * 0.36, r * 0.11),
+		),
+		lid: sleepy
+			? eyes
+					.map(
+						([x, y, r]) =>
+							`M${n(x - r)} ${y}A${r} ${r} 0 0 1 ${n(x + r)} ${y}Q${x} ${n(y - r * 0.85)} ${n(x - r)} ${y}Z`,
+					)
+					.join("")
+			: null,
+	}
+})
 
 export function Eyes({
 	variant,
@@ -172,44 +401,30 @@ export function Eyes({
 	variant: number
 	palette: Palette
 }) {
-	switch (variant) {
-		case 1:
-			return (
-				<g>
-					<circle
-						cx={100}
-						cy={86}
-						r={22}
-						fill="#fff"
-						stroke={palette.outline}
-						strokeWidth={4}
-					/>
-					<circle cx={102} cy={89} r={10} fill="#2A2140" />
-					<circle cx={98} cy={83} r={3.5} fill="#fff" />
-				</g>
-			)
-		case 2:
-			return <EyePair cy={88} r={14} palette={palette} sleepy />
-		case 3:
-			return <EyePair cy={88} r={16} palette={palette} sparkly />
-		case 4:
-			return (
-				<g>
-					<EyePair cy={92} r={12} palette={palette} />
-					<circle
-						cx={100}
-						cy={68}
-						r={9}
-						fill="#fff"
-						stroke={palette.outline}
-						strokeWidth={3}
-					/>
-					<circle cx={101} cy={69} r={4} fill="#2A2140" />
-				</g>
-			)
-		default:
-			return <EyePair cy={88} r={15} palette={palette} />
-	}
+	const art = EYE_ART[variant] ?? (EYE_ART[0] as (typeof EYE_ART)[0])
+	return (
+		<>
+			<path
+				d={art.white}
+				fill="#fff"
+				stroke={palette.outline}
+				strokeWidth={4}
+			/>
+			<path d={art.iris} fill={palette.iris} />
+			<path d={art.glow} fill={palette.glow} />
+			<path d={art.pupil} fill={INK} />
+			<path d={art.glint} fill="#fff" />
+			{art.lid && (
+				<path
+					d={art.lid}
+					fill={palette.base}
+					stroke={palette.outline}
+					strokeWidth={4}
+					strokeLinejoin="round"
+				/>
+			)}
+		</>
+	)
 }
 
 export function Mouth({
@@ -219,198 +434,247 @@ export function Mouth({
 	variant: number
 	palette: Palette
 }) {
-	const stroke = {
-		stroke: palette.outline,
-		strokeWidth: 5,
-		strokeLinecap: "round" as const,
-		fill: "none",
-	}
+	const smile = (
+		<path
+			d="M79 119Q100 139 121 119"
+			stroke={palette.outline}
+			strokeWidth={5}
+			strokeLinecap="round"
+			fill="none"
+		/>
+	)
 	switch (variant) {
 		case 1:
 			return (
-				<g>
+				<>
 					<path
-						d="M78 118 Q100 148 122 118 Q100 126 78 118 Z"
-						fill="#5A3A4E"
+						d="M77 117Q100 124 123 117C122 136 112 146 100 146C88 146 78 136 77 117Z"
+						fill="#6B1F3F"
+					/>
+					<path
+						d="M85 137C90 130 110 130 115 137C111 143 106 146 100 146C94 146 89 143 85 137Z"
+						fill="#FF7A9E"
+					/>
+					<path
+						d="M84 119Q100 123 116 119L115 126Q100 129 85 126Z"
+						fill="#fff"
+					/>
+					<path
+						d="M77 117Q100 124 123 117C122 136 112 146 100 146C88 146 78 136 77 117Z"
+						fill="none"
 						stroke={palette.outline}
-						strokeWidth={4}
+						strokeWidth={4.5}
 						strokeLinejoin="round"
 					/>
-					<ellipse cx={100} cy={133} rx={11} ry={6} fill="#FF8FAE" />
-				</g>
+				</>
 			)
 		case 2:
 			return (
-				<g>
-					<path d="M78 120 Q100 136 122 120" {...stroke} />
+				<>
 					<path
-						d="M85 122 L89 132 L93 123 Z"
+						d="M83 121L88 135L95 127ZM105 127L112 135L117 121Z"
 						fill="#fff"
-						stroke={palette.outline}
-						strokeWidth={2}
-						strokeLinejoin="round"
-					/>
-					<path
-						d="M107 123 L111 132 L115 122 Z"
-						fill="#fff"
-						stroke={palette.outline}
-						strokeWidth={2}
-						strokeLinejoin="round"
-					/>
-				</g>
-			)
-		case 3:
-			return (
-				<g>
-					<path d="M80 119 Q100 133 120 119" {...stroke} />
-					<path
-						d="M98 126 Q100 124 110 126 Q112 140 104 141 Q97 142 98 126 Z"
-						fill="#FF8FAE"
 						stroke={palette.outline}
 						strokeWidth={3}
 						strokeLinejoin="round"
 					/>
-				</g>
-			)
-		default:
-			return <path d="M80 119 Q100 137 120 119" {...stroke} />
-	}
-}
-
-export function Topper({
-	variant,
-	palette,
-}: {
-	variant: number
-	palette: Palette
-}) {
-	switch (variant) {
-		case 1:
-			return (
-				<g
-					fill={palette.accent}
-					stroke={palette.outline}
-					strokeWidth={3.5}
-					strokeLinejoin="round"
-				>
-					<path d="M66 54 C60 40 60 32 68 24 C74 34 76 42 76 51 Z" />
-					<path d="M134 54 C140 40 140 32 132 24 C126 34 124 42 124 51 Z" />
-				</g>
-			)
-		case 2:
-			return (
-				<g strokeLinejoin="round">
-					<path
-						d="M58 62 L50 26 L86 48 Z"
-						fill={palette.base === "#FFFFFF" ? palette.belly : palette.base}
-						stroke={palette.outline}
-						strokeWidth={4}
-					/>
-					<path
-						d="M142 62 L150 26 L114 48 Z"
-						fill={palette.base === "#FFFFFF" ? palette.belly : palette.base}
-						stroke={palette.outline}
-						strokeWidth={4}
-					/>
-					<path d="M60 54 L56 36 L74 47 Z" fill="#FF9FC2" />
-					<path d="M140 54 L144 36 L126 47 Z" fill="#FF9FC2" />
-				</g>
+					{smile}
+				</>
 			)
 		case 3:
 			return (
-				<g>
+				<>
 					<path
-						d="M100 46 Q102 32 96 22"
+						d="M96 127H114C117 142 112 148 105 148C98 148 94 142 96 127Z"
+						fill="#FF7A9E"
 						stroke={palette.outline}
-						strokeWidth={4}
+						strokeWidth={3.5}
+						strokeLinejoin="round"
+					/>
+					<path
+						d="M105 131V139"
+						stroke="#D9487A"
+						strokeWidth={2.5}
+						strokeLinecap="round"
+					/>
+					{smile}
+				</>
+			)
+		default:
+			return smile
+	}
+}
+
+// para symetrycznych kształtów na głowie, osobno dla każdego tułowia
+const onHeads = (d: string) =>
+	ANCHORS.map(([, , , inset, drop]) => both(d, inset, drop))
+const HORNS = onHeads("M57 74C50 52 47 34 57 17C64 31 78 40 84 62Z")
+const HORN_RINGS = onHeads("M53 42Q62 42 69 36M53.5 53Q66 53 76 45")
+const EARS = onHeads("M46 78C42 54 41 36 45 21C62 24 82 36 94 54Z")
+const EARS_INNER = onHeads("M54 66C51 52 50 42 51.5 32C62 36 72 43 80 52Z")
+// Rysowany ZA tułowiem: podstawa rogów i uszu chowa się w głowie, więc nic nie
+// wisi w powietrzu na węższych kształtach.
+export function Topper({
+	variant,
+	body,
+	palette,
+	fill,
+}: {
+	variant: number
+	body: number
+	palette: Palette
+	fill: string
+}) {
+	const drop = anchors(body)[4]
+	const ink = {
+		stroke: palette.outline,
+		strokeWidth: 4.5,
+		strokeLinejoin: "round" as const,
+		strokeLinecap: "round" as const,
+	}
+	switch (variant) {
+		case 1:
+			return (
+				<>
+					<path d={HORNS[body]} fill={palette.accent} {...ink} />
+					<path
+						d={HORN_RINGS[body]}
+						fill="none"
+						stroke={palette.belly}
+						strokeWidth={3.5}
+						strokeLinecap="round"
+						opacity={0.75}
+					/>
+				</>
+			)
+		case 2:
+			return (
+				<>
+					<path d={EARS[body]} fill={fill} {...ink} />
+					<path d={EARS_INNER[body]} fill="#FF9FC2" />
+				</>
+			)
+		case 3:
+			return (
+				<>
+					<path
+						d={`M100 ${52 + drop}Q104 34 96 22`}
+						stroke={palette.outline}
+						strokeWidth={5}
 						fill="none"
 						strokeLinecap="round"
 					/>
 					<circle
 						cx={95}
-						cy={18}
-						r={7}
+						cy={15}
+						r={10}
 						fill={palette.accent}
 						stroke={palette.outline}
-						strokeWidth={3}
+						strokeWidth={4}
 					/>
-				</g>
+					<circle cx={92} cy={12} r={3} fill="#fff" opacity={0.8} />
+				</>
 			)
 		case 4:
 			return (
-				<g>
+				<>
 					<path
-						d="M100 45 Q99 34 102 26"
-						stroke="#2F7A4C"
-						strokeWidth={4}
+						d={`M100 ${52 + drop}Q99 36 102 28`}
+						stroke="#216B45"
+						strokeWidth={5}
 						fill="none"
 						strokeLinecap="round"
 					/>
 					<path
-						d="M102 26 C96 14 82 12 74 18 C80 30 94 34 102 26 Z"
-						fill="#8FD9A8"
-						stroke="#2F7A4C"
-						strokeWidth={3}
+						d="M102 30C101 8 78 0 59 7C63 27 84 38 102 30Z"
+						fill="#7FD99C"
+						stroke="#216B45"
+						strokeWidth={4}
 						strokeLinejoin="round"
 					/>
-				</g>
+					<path
+						d="M70 13Q87 15 96 25"
+						stroke="#216B45"
+						strokeWidth={2.5}
+						strokeLinecap="round"
+						fill="none"
+						opacity={0.6}
+					/>
+				</>
 			)
 		default:
 			return null
 	}
 }
 
-export function Wings({ palette }: { palette: Palette }) {
+const WINGS = both(
+	"M62 118C48 122 34 121 25 113C14 113 9 107 7 98C14 96 17 92 17 88C7 82 3 66 8 48C28 52 50 68 64 92Z",
+)
+const WING_VEINS = both(
+	"M56 102C42 86 28 70 15 57M56 104C44 97 32 94 20 94M56 107C46 107 38 107 31 110",
+)
+
+export function Wings({ palette, fill }: { palette: Palette; fill: string }) {
 	return (
-		<g
-			fill={palette.belly}
-			stroke={palette.outline}
-			strokeWidth={4}
-			strokeLinejoin="round"
-		>
-			<path d="M44 95 C20 78 12 96 20 112 C26 124 38 128 50 124 Z" />
-			<path d="M156 95 C180 78 188 96 180 112 C174 124 162 128 150 124 Z" />
-		</g>
+		<>
+			<path
+				d={WINGS}
+				fill={fill}
+				stroke={palette.outline}
+				strokeWidth={4.5}
+				strokeLinejoin="round"
+			/>
+			<path
+				d={WING_VEINS}
+				fill="none"
+				stroke={palette.accent}
+				strokeWidth={2.5}
+				strokeLinecap="round"
+				opacity={0.7}
+			/>
+		</>
 	)
 }
 
-export function Aura({ palette }: { palette: Palette }) {
-	const sparks: [number, number][] = [
-		[30, 50],
-		[172, 62],
-		[22, 140],
-		[178, 150],
-	]
+// miejsca drobinek wokół potworka: [x, y, r]
+const AURA_SPOTS: [number, number, number][] = [
+	[24, 48, 9],
+	[177, 56, 10],
+	[12, 92, 5],
+	[190, 100, 5],
+	[16, 164, 7],
+	[184, 168, 8],
+	[42, 20, 5],
+	[159, 22, 5],
+]
+export const aroundAura = (
+	shape: (x: number, y: number, r: number) => string,
+) => AURA_SPOTS.map(([x, y, r]) => shape(x, y, r)).join("")
+const STARS = aroundAura(star4)
+
+// Poświata rozpływa się do zera (gradient `glow` w MonsterSvg) — bez dysku z
+// twardą krawędzią. Pulsuje tylko tam, gdzie potworek w ogóle się rusza.
+export function Aura({
+	palette,
+	fill,
+	animate,
+	sparks = STARS,
+}: {
+	sparks?: string
+	palette: Palette
+	fill: string
+	animate: boolean
+}) {
 	return (
-		<g>
+		<>
 			<circle
 				cx={100}
-				cy={112}
-				r={88}
-				fill={palette.accent}
-				opacity={0.16}
-				className="monster-aura"
+				cy={106}
+				r={94}
+				fill={fill}
+				className={animate ? "monster-aura" : undefined}
 			/>
-			<g fill={palette.accent}>
-				{sparks.map(([x, y]) => (
-					<path
-						key={`${x}-${y}`}
-						d={`M${x} ${y - 6} L${x + 2} ${y - 2} L${x + 6} ${y} L${x + 2} ${y + 2} L${x} ${y + 6} L${x - 2} ${y + 2} L${x - 6} ${y} L${x - 2} ${y - 2} Z`}
-					/>
-				))}
-			</g>
-		</g>
-	)
-}
-
-export function Crown() {
-	return (
-		<g stroke="#A87F0E" strokeWidth={3.5} strokeLinejoin="round">
-			<path
-				d="M72 44 L76 18 L88 32 L100 12 L112 32 L124 18 L128 44 Q100 52 72 44 Z"
-				fill="#FFD95E"
-			/>
-			<circle cx={100} cy={38} r={4.5} fill="#FF5E8A" stroke="none" />
-		</g>
+			<path d={sparks} fill={palette.accent} />
+		</>
 	)
 }

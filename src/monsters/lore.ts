@@ -1,4 +1,6 @@
 import { type Dna, MONSTERS, mulberry32 } from "./catalog"
+import type { Clan } from "./legends"
+import { originOf } from "./world"
 
 // Opis („lore") potworka wyprowadzany DETERMINISTYCZNIE z jego DNA. To czysta
 // prezentacja — tekst nie wchodzi do zapisu (zapisujemy tylko monsterId) ani do
@@ -27,8 +29,33 @@ const PALETTE = [
 	"cukierkowy", // 4 różowa
 	"śliwkowy", // 5 fioletowa
 	"galaktyczny", // 6
-	"tęczowy", // 7
+	"tęczowy", // 7 (legendarne: przymiotnik i korona wg rodu — CLAN niżej)
 ]
+
+// Legendarne wyglądają według rodu (legends.tsx), nie samej palety.
+const CLAN: Record<Clan, { adj: string; crown: string }> = {
+	region: { adj: "tęczowy", crown: "Paraduje w błyszczącej złotej koronie" },
+	island: {
+		adj: "kryształowy",
+		crown: "Paraduje w koronie z lodowych kryształów",
+	},
+	valley: {
+		adj: "tajemniczy",
+		crown: "Paraduje w koronie zawiniętej jak płomyk",
+	},
+	bridge: {
+		adj: "dwubarwny",
+		crown: "Paraduje w koronie z dwóch różnych połówek",
+	},
+	orchard: { adj: "owocowy", crown: "Paraduje w koronie z liści i wisienek" },
+	nook: { adj: "kwiatowy", crown: "Paraduje w wianku z kolorowych kwiatów" },
+}
+
+// przy koronie widać tylko różki (1) i uszka (2) — reszta topperów się chowa
+const BESIDE_CROWN: Partial<Record<number, string>> = {
+	1: "Na głowie ma też różki.",
+	2: "Na głowie ma też spiczaste uszka.",
+}
 
 // eyes 0–4 — zaczynają zdanie (WIELKA litera)
 const EYES = [
@@ -48,7 +75,7 @@ const MOUTH = [
 ]
 
 // topper 0–4 — zaczynają zdanie (WIELKA litera). 0 = brak ozdoby (Topper → null).
-// UWAGA: dla korony NIE używamy tego banku (korona zastępuje topper w renderze).
+// UWAGA: legendarne NIE używają tego banku (patrz CLAN i BESIDE_CROWN).
 const TOPPER = [
 	"Nie nosi nic na głowie", // 0
 	"Ma parę zakręconych różków", // 1
@@ -108,22 +135,22 @@ export function loreFor(id: number): MonsterLore {
 	if (!monster) return { species: "", blurb: "", funFact: "" }
 	const { dna } = monster
 
+	const clan = dna.accessory === "crown" ? CLAN[originOf(id).kind] : undefined
 	const species = [
 		ACCESSORY_ADJ[dna.accessory],
 		BODY[dna.body],
-		PALETTE[dna.palette],
+		clan?.adj ?? PALETTE[dna.palette],
 	]
 		.filter(Boolean)
 		.join(" ")
 
-	// korona zastępuje topper w renderze → opisuj koronę, nie ukryty topper
-	const ornament =
-		dna.accessory === "crown" ? "Nosi błyszczącą koronę" : TOPPER[dna.topper]
+	const ornament = clan?.crown ?? TOPPER[dna.topper]
 
 	const blurb = [
 		`To ${species}.`,
 		`${EYES[dna.eyes]} i ${MOUTH[dna.mouth]}.`,
 		`${ornament}, a ${PATTERN[dna.pattern]}.`,
+		clan && BESIDE_CROWN[dna.topper],
 		ACCESSORY_EXTRA[dna.accessory],
 	]
 		.filter(Boolean)

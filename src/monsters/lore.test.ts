@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test"
 import { MONSTER_COUNT, MONSTERS } from "./catalog"
 import { loreFor } from "./lore"
+import { originOf } from "./world"
 
 describe("loreFor", () => {
 	test("deterministyczne (ten sam id → ten sam wynik)", () => {
@@ -56,12 +57,23 @@ describe("loreFor", () => {
 		}
 	})
 
-	// Anty-kłamstwo: korona zastępuje topper w renderze → legendarne opisują koronę.
-	test("legendarne opisują koronę, nie ukryty topper", () => {
-		for (let id = 0; id < MONSTER_COUNT; id++) {
-			if (MONSTERS[id]?.dna.accessory !== "crown") continue
-			expect(loreFor(id).blurb).toContain("Nosi błyszczącą koronę")
+	// Anty-kłamstwo: opis legendarnego zgadza się z tym, co rysuje MonsterSvg.
+	test("legendarne opisują koronę swojego rodu i tylko widoczne uszy/rogi", () => {
+		const crowns = new Map<string, Set<string>>()
+		for (const { id, dna } of MONSTERS) {
+			if (dna.accessory !== "crown") continue
+			const { blurb } = loreFor(id)
+			const crown = blurb.match(/Paraduje w [^,]+/)?.[0] ?? ""
+			expect(crown).toMatch(/koronie|wianku/)
+			const kind = originOf(id).kind
+			crowns.set(kind, (crowns.get(kind) ?? new Set()).add(crown))
+			expect(blurb.includes("różki")).toBe(dna.topper === 1)
+			expect(blurb.includes("uszka")).toBe(dna.topper === 2)
+			expect(blurb).not.toMatch(/czułk|listek/)
 		}
+		expect(crowns.size).toBe(6)
+		for (const set of crowns.values()) expect(set.size).toBe(1)
+		expect(new Set([...crowns.values()].flatMap((s) => [...s])).size).toBe(6)
 	})
 
 	test("funFact zróżnicowany w katalogu", () => {
