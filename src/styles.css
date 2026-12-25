@@ -935,8 +935,8 @@ body {
 	}
 }
 
-/* zorza polarna (nocna tęcza w Wiosce): cała kurtyna wolno faluje,
-   grupy promieni migoczą naprzemiennie (animation-delay inline) */
+/* zorza polarna (nocna tęcza w Wiosce): każda wstęga wolno faluje
+   i migocze w swoim rytmie (animation-delay inline) */
 .anim-aurora-sway {
 	animation: aurora-sway 18s ease-in-out infinite;
 }

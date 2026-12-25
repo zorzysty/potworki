@@ -215,7 +215,15 @@ const NIGHT_LIGHTS: Record<BuildingId, { r: number; at: number; c: string }> = {
 }
 // Noc jako JEDNA warstwa `multiply`: granat przyciemnia dzień, a plamy światła
 // (mnożenie przez prawie-biel) odsłaniają prawdziwe kolory wokół okien.
-const nightFilter = (plots: Record<BuildingId, Plot>, village: VillageState) =>
+// Zorza wisi pod terenem, czyli POD tym filtrem: z nią górny pas przepuszcza
+// światło (szczyty i dachy łapią poświatę), a niebo przyciemnia `NIGHT_SKY`.
+const NIGHT_SKY =
+	"linear-gradient(180deg, #0c1550 0%, #1b2f83 50%, #2c4a9e 78%, #2c4a9e00 100%)"
+const nightFilter = (
+	plots: Record<BuildingId, Plot>,
+	village: VillageState,
+	aurora: boolean,
+) =>
 	[
 		...BUILDINGS.filter((b) => buildingLevel(village, b.id) > 0).map((b) => {
 			const p = plots[b.id]
@@ -223,7 +231,7 @@ const nightFilter = (plots: Record<BuildingId, Plot>, village: VillageState) =>
 			const y = p.foot - p.height * at
 			return `radial-gradient(circle ${p.width * r}px at ${p.left + p.width / 2}px ${y}px, ${c} 0%, ${c}cc 35%, ${c}00 100%)`
 		}),
-		"linear-gradient(180deg, #1c2466 0%, #34408f 24%, #4a559f 45%, #5663ad 100%)",
+		`linear-gradient(180deg, ${aurora ? "#c4e6ea 0%, #a9cbe0 13%, #3f4f9d 27%" : "#1c2466 0%, #34408f 24%"}, #4a559f 45%, #5663ad 100%)`,
 	].join(", ")
 
 // styl rzeczy STOJĄCEJ w scenie: kotwica w stopie + wspólna oś głębi
@@ -684,6 +692,16 @@ export function VillageScreen() {
 								</span>
 							)}
 
+							{/* nocą ta sama dekoracja jest zorzą: też POD terenem */}
+							{has("tecza") && night && (
+								<div
+									className="anim-fade-in pointer-events-none absolute inset-x-0 top-0 z-[1] h-[30%]"
+									style={{ background: NIGHT_SKY }}
+								>
+									<AuroraArt />
+								</div>
+							)}
+
 							{/* teren + droga; tap w łąkę woła potworki */}
 							<div className="absolute inset-0 z-[2]" onClick={onMeadowTap}>
 								<Terrain />
@@ -957,7 +975,9 @@ export function VillageScreen() {
 							{night && (
 								<div
 									className="anim-fade-in pointer-events-none absolute inset-0 z-[119] mix-blend-multiply"
-									style={{ background: nightFilter(plots, village) }}
+									style={{
+										background: nightFilter(plots, village, has("tecza")),
+									}}
 								/>
 							)}
 							{night && (
@@ -966,13 +986,6 @@ export function VillageScreen() {
 									<SkyToggle active onToggle={toggleEvening}>
 										<MoonArt />
 									</SkyToggle>
-									{/* Tęcza nocą zamienia się w zorzę polarną (ta sama dekoracja);
-									    tylko górny pas nieba — nie nachodzi na góry ani budowle */}
-									{has("tecza") && (
-										<span className="absolute inset-x-0 top-0 h-[16%]">
-											<AuroraArt />
-										</span>
-									)}
 									{NIGHT_STARS.map((star) => (
 										<span
 											key={star.l}
