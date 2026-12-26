@@ -23,7 +23,7 @@ import {
 	unlockedFactors,
 } from "../game/facts"
 import { canAffordSomething } from "../game/village"
-import { MONSTER_COUNT, MONSTERS } from "../monsters/catalog"
+import { monsterById } from "../monsters/catalog"
 import { MonsterSvg } from "../monsters/MonsterSvg"
 import { REGIONS } from "../monsters/world"
 import { useGame } from "../store/store"
@@ -86,7 +86,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 			? expeditionProgress(expedition, totalRounds)
 			: null
 	const travelerName = expedition
-		? MONSTERS[expedition.monsterId]?.name
+		? monsterById(expedition.monsterId)?.name
 		: undefined
 
 	return (
@@ -146,7 +146,7 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					)}
 				</div>
 				{heroId !== undefined && (
-					<div className="home-hero-name">{MONSTERS[heroId]?.name}</div>
+					<div className="home-hero-name">{monsterById(heroId)?.name}</div>
 				)}
 				{companionId === null && ownedCount >= 3 && (
 					<button
@@ -302,7 +302,8 @@ export function HomeScreen({ debugEnabled }: { debugEnabled: boolean }) {
 					>
 						<HomeArt kind="collection" />
 						<div className="home-destination-label">
-							Moje Potworki 👾 {ownedCount}/{MONSTER_COUNT}
+							Moje Potworki 👾 {ownedCount}/
+							{collection.collectionSize(ownedMonsters)}
 						</div>
 						{/* stały status fragmentów jajka (🪺 + pasek + x/y) — zawsze
 					    widoczny, także gdy jajka już czekają w gnieździe */}

@@ -15,9 +15,18 @@ import {
 	MEMORY_ONLY_IDS,
 	MONSTER_COUNT,
 	MONSTERS,
+	monsterById,
 	PAIRS_ONLY_IDS,
 	rarityOf,
+	SECRET_MONSTER_ID,
 } from "./catalog"
+
+test("tajny potworek: zamrożone id, poza katalogiem i pulami losowania", () => {
+	expect(SECRET_MONSTER_ID).toBe(1001)
+	expect(monsterById(SECRET_MONSTER_ID)?.name).toBe("Liberus Skrzydluś")
+	expect(MONSTERS.some((m) => m.id === SECRET_MONSTER_ID)).toBe(false)
+	expect(Object.values(IDS_BY_RARITY).flat()).not.toContain(SECRET_MONSTER_ID)
+})
 
 describe("MONSTER_COUNT and MONSTERS", () => {
 	test("MONSTER_COUNT === 92", () => {

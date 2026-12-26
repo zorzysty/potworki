@@ -3,7 +3,7 @@ import { ACHIEVEMENTS } from "../achievements/catalog"
 import { MODE_LABELS } from "../components/modeLabels"
 import { RARITY_META } from "../components/rarity"
 import { stageFacts, stageProgress, visitStage } from "../game/adaptive"
-import { byRecency, ownedCount } from "../game/collection"
+import { byRecency, collectionSize, ownedCount } from "../game/collection"
 import { COSMETICS } from "../game/cosmetics"
 import {
 	FULL_VILLAGE,
@@ -50,9 +50,11 @@ import {
 	GAP_ONLY_IDS,
 	IDS_BY_RARITY,
 	MEMORY_ONLY_IDS,
-	MONSTER_COUNT,
 	MONSTERS,
+	monsterById,
 	PAIRS_ONLY_IDS,
+	SECRET_MONSTER,
+	SECRET_MONSTER_ID,
 } from "../monsters/catalog"
 import { MonsterSvg } from "../monsters/MonsterSvg"
 import { INITIAL_SAVE, SAVE_VERSION } from "../store/schema"
@@ -243,7 +245,7 @@ export function DebugScreen() {
 	const visited = visitStage(facts, unlockedStage)
 	const unlockedAch = Object.keys(achievements).length
 	const unclaimed = Object.values(achievements).filter((a) => !a.claimed).length
-	const traveller = expedition && MONSTERS[expedition.monsterId]
+	const traveller = expedition && monsterById(expedition.monsterId)
 	const candidate = byRecency(ownedMonsters).find((id) => id !== companionId)
 
 	const patchFacts = (keys: FactKey[], value: number) =>
@@ -289,7 +291,7 @@ export function DebugScreen() {
 						label="fragmenty"
 						value={`${eggFragments}/${threshold}`}
 					/>
-					<Chip icon="👾" value={`${owned}/${MONSTER_COUNT}`} />
+					<Chip icon="👾" value={`${owned}/${collectionSize(ownedMonsters)}`} />
 					<Chip
 						icon="🎯"
 						label="pity"
@@ -792,7 +794,7 @@ export function DebugScreen() {
 							<span className="font-bold text-slate-500 text-xs">
 								{candidate === undefined
 									? "brak potworka do wysłania"
-									: `wysyła: ${MONSTERS[candidate]?.name} (bez bramy Placu Zabaw)`}
+									: `wysyła: ${monsterById(candidate)?.name} (bez bramy Placu Zabaw)`}
 							</span>
 						</Row>
 					)}
@@ -895,7 +897,7 @@ export function DebugScreen() {
 
 			<Card
 				title="Kolekcja"
-				hint={`${owned}/${MONSTER_COUNT} · tap = posiadany/nie · ♥ przyjaciel (posiadany) · ☆ wymarzony (nieposiadany)`}
+				hint={`${owned}/${collectionSize(ownedMonsters)} · tap = posiadany/nie · ♥ przyjaciel (posiadany) · ☆ wymarzony (nieposiadany)`}
 			>
 				<Row>
 					{RARITY_ORDER.map((r) => (
@@ -965,7 +967,7 @@ export function DebugScreen() {
 					))}
 				</Row>
 				<div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-11">
-					{MONSTERS.map((m) => {
+					{[...MONSTERS, SECRET_MONSTER].map((m) => {
 						const has = m.id in ownedMonsters
 						return (
 							<div
@@ -996,7 +998,7 @@ export function DebugScreen() {
 									>
 										♥
 									</button>
-								) : (
+								) : m.id === SECRET_MONSTER_ID ? null : (
 									<button
 										type="button"
 										className={`rounded px-1 text-xs ${dreamMonsterId === m.id ? "bg-sunny text-slate-800" : "text-slate-300"}`}

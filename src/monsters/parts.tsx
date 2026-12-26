@@ -160,8 +160,26 @@ const place = (d: string, dx: number, dy: number, mirror = false) =>
 	)
 
 // lewy kształt + jego odbicie względem osi potworka, w jednym `d`
-const both = (d: string, dx = 0, dy = 0) =>
+export const both = (d: string, dx = 0, dy = 0) =>
 	place(d, dx, dy) + place(d, 200 - dx, dy, true)
+
+// Bryła i sierp cienia: światło z lewej góry, ostry próg = krawędź sierpa
+export function SkinGradient({
+	id,
+	palette,
+}: {
+	id: string
+	palette: Pick<Palette, "light" | "base" | "shade">
+}) {
+	return (
+		<radialGradient id={id} cx="0.34" cy="0.24" r="0.86">
+			<stop offset="0" stopColor={palette.light} />
+			<stop offset="0.46" stopColor={palette.base} />
+			<stop offset="0.73" stopColor={palette.base} />
+			<stop offset="0.78" stopColor={palette.shade} />
+		</radialGradient>
+	)
+}
 
 // Połysk na czole
 export function Gloss({ body }: { body: number }) {

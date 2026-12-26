@@ -29,8 +29,12 @@ export interface Dna {
 export interface Monster {
 	id: number
 	rarity: Rarity
-	dna: Dna
 	name: string
+}
+
+// Potworek z katalogu: wygląd generowany z DNA (tajny DNA nie ma)
+export interface CatalogMonster extends Monster {
+	dna: Dna
 }
 
 export const MONSTER_COUNT = 92
@@ -166,7 +170,7 @@ function dnaSignature(dna: Dna): string {
 	return `${dna.body}-${dna.palette}-${dna.eyes}-${dna.mouth}-${dna.topper}-${dna.pattern}-${dna.accessory}`
 }
 
-function buildCatalog(): Monster[] {
+function buildCatalog(): CatalogMonster[] {
 	const usedNames = new Set<string>()
 	const usedDna = new Set<string>()
 	return Array.from({ length: MONSTER_COUNT }, (_, id) => {
@@ -188,7 +192,22 @@ function buildCatalog(): Monster[] {
 	})
 }
 
-export const MONSTERS: readonly Monster[] = buildCatalog()
+export const MONSTERS: readonly CatalogMonster[] = buildCatalog()
+
+// Tajny potworek: nagroda za komplet, celowo POZA `MONSTERS`/`MONSTER_COUNT`
+// (kontrakt w CLAUDE.md). Id ZAMROŻONE i daleko od ciągłych id katalogu, by
+// przyszłe potworki na nie nie weszły; id % 7 === 0 daje pochodzenie z Wioski
+// Startowej. Bez DNA — rysunek w secret.tsx.
+export const SECRET_MONSTER_ID = 1001
+export const SECRET_MONSTER: Monster = {
+	id: SECRET_MONSTER_ID,
+	rarity: "legendary",
+	name: "Liberus Skrzydluś",
+}
+
+// Potworek po id, także tajny — `MONSTERS[id]` go nie zna.
+export const monsterById = (id: number): Monster | undefined =>
+	id === SECRET_MONSTER_ID ? SECRET_MONSTER : MONSTERS[id]
 
 // Gwarantowany pierwszy potworek (gdy kolekcja pusta) — słodki pospolity
 export const FIRST_MONSTER_ID = 0

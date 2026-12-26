@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react"
 import { dayStamp } from "../game/time"
-import { MONSTERS } from "../monsters/catalog"
+import { monsterById } from "../monsters/catalog"
 import { type RoundPhase, useGame } from "../store/store"
 import {
 	GREET_HELLO,
@@ -81,7 +81,7 @@ export function Companion({ size = 150 }: { size?: number }) {
 	const lastBubbleRef = useRef<string | null>(null)
 
 	const present = companionId !== null && companionId in owned
-	const name = present ? (MONSTERS[companionId]?.name ?? "") : ""
+	const name = present ? (monsterById(companionId)?.name ?? "") : ""
 
 	// auto-czyszczenie reakcji (StrictMode-safe: timeout + cleanup, bez animationend)
 	useEffect(() => {

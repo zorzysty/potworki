@@ -1,7 +1,10 @@
 import {
 	IDS_BY_RARITY,
 	idsByRarityForMode,
-	MONSTER_COUNT,
+	MONSTERS,
+	type Monster,
+	SECRET_MONSTER,
+	SECRET_MONSTER_ID,
 } from "../monsters/catalog"
 import type { Region } from "../monsters/world"
 import type { GameMode } from "./facts"
@@ -17,8 +20,20 @@ export const ownedIds = (owned: OwnedMonsters): number[] =>
 export const ownedCount = (owned: OwnedMonsters): number =>
 	Object.keys(owned).length
 
+// Potworki, które WIDZI dziecko: tajny pokazuje się (i liczy) dopiero po zdobyciu.
+export const collectionMonsters = (owned: OwnedMonsters): readonly Monster[] =>
+	SECRET_MONSTER_ID in owned ? [...MONSTERS, SECRET_MONSTER] : MONSTERS
+
+export const collectionSize = (owned: OwnedMonsters): number =>
+	collectionMonsters(owned).length
+
 export const isCollectionComplete = (owned: OwnedMonsters): boolean =>
-	ownedCount(owned) === MONSTER_COUNT
+	ownedCount(owned) === collectionSize(owned)
+
+// Komplet katalogu, a tajny jeszcze nieodebrany — wyprowadzane z zapisu, więc
+// działa też dla kolekcji domkniętych wyprawą albo przed wprowadzeniem tajnego.
+export const secretMonsterDue = (owned: OwnedMonsters): boolean =>
+	isCollectionComplete(owned) && !(SECRET_MONSTER_ID in owned)
 
 // Płaska pula trybu (Jajko Życzeń i znaleziska wypraw losują z mnożeniowej —
 // bez legendarnych ekskluzywnych innych trybów); domyka się PRZED kompletem katalogu.

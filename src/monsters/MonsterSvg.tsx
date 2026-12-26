@@ -1,5 +1,5 @@
 import { memo, useId } from "react"
-import { MONSTERS } from "./catalog"
+import { MONSTERS, monsterById } from "./catalog"
 import { Crown, legendOf } from "./legends"
 import {
 	Arms,
@@ -14,9 +14,11 @@ import {
 	Mouth,
 	PALETTES,
 	PatternLayer,
+	SkinGradient,
 	Topper,
 	Wings,
 } from "./parts"
+import { SecretArt } from "./secret"
 
 interface Props {
 	id: number
@@ -34,9 +36,25 @@ export const MonsterSvg = memo(function MonsterSvg({
 	className = "",
 }: Props) {
 	const uid = useId()
-	const monster = MONSTERS[id]
+	const monster = monsterById(id)
 	if (!monster) return null
-	const { dna } = monster
+	const root = {
+		viewBox: "0 0 200 200",
+		width: size,
+		height: size,
+		// podskok na korzeniu <svg> (pudełko CSS → kompozytor), nie na <g>
+		className: animate ? `monster-bob ${className}` : className || undefined,
+		role: "img",
+		"aria-label": monster.name,
+	}
+	const dna = MONSTERS[id]?.dna
+	// tylko tajny potworek nie ma DNA — jest narysowany ręcznie
+	if (!dna)
+		return (
+			<svg {...root}>
+				<SecretArt uid={uid} animate={animate} />
+			</svg>
+		)
 	const legend = legendOf(id)
 	const pal =
 		legend?.palette ??
@@ -59,22 +77,9 @@ export const MonsterSvg = memo(function MonsterSvg({
 	}
 	const eyes = <Eyes variant={dna.eyes} palette={pal} />
 	return (
-		<svg
-			viewBox="0 0 200 200"
-			width={size}
-			height={size}
-			// podskok na korzeniu <svg> (pudełko CSS → kompozytor), nie na <g>
-			className={animate ? `monster-bob ${className}` : className || undefined}
-			role="img"
-			aria-label={monster.name}
-		>
+		<svg {...root}>
 			{/* gradienty i clip bez <defs>: same się nie rysują, a to węzeł mniej */}
-			<radialGradient id={`skin-${uid}`} cx="0.34" cy="0.24" r="0.86">
-				<stop offset="0" stopColor={pal.light} />
-				<stop offset="0.46" stopColor={pal.base} />
-				<stop offset="0.73" stopColor={pal.base} />
-				<stop offset="0.78" stopColor={pal.shade} />
-			</radialGradient>
+			<SkinGradient id={`skin-${uid}`} palette={pal} />
 			{legend && (
 				<linearGradient
 					id={`rb-${uid}`}

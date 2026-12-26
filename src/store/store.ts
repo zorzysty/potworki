@@ -5,7 +5,7 @@ import {
 	unlockAchievements,
 } from "../achievements/evaluate"
 import { decayStats } from "../game/adaptive"
-import { grantMonster, ownedIds } from "../game/collection"
+import { grantMonster, ownedIds, secretMonsterDue } from "../game/collection"
 import type { CosmeticId, CosmeticSlot } from "../game/cosmetics"
 import { COSMETICS_BY_ID, isOwned, sklepikLevel } from "../game/cosmetics"
 import { FULL_VILLAGE, ownPatch, simulateRound } from "../game/debug"
@@ -56,6 +56,7 @@ import {
 	IDS_BY_RARITY,
 	idsByRarityForMode,
 	rarityOf,
+	SECRET_MONSTER_ID,
 } from "../monsters/catalog"
 import type { SaveState } from "./schema"
 import { INITIAL_SAVE, migrateSave, SAVE_KEYS, SAVE_VERSION } from "./schema"
@@ -156,6 +157,22 @@ function rollContext(state: SaveState, mode: GameMode) {
 	}
 }
 
+// Tajny potworek za komplet: wchodzi do kolekcji RAZEM ze swoim ekranem wyklucia
+// (zamknięcie gry wcześniej niczego nie gubi — warunek wynika z zapisu).
+function revealSecret(state: GameState): Partial<GameState> | null {
+	if (!secretMonsterDue(state.ownedMonsters)) return null
+	return {
+		...grantMonster(state, SECRET_MONSTER_ID, Date.now()),
+		screen: "hatch",
+		lastHatch: {
+			monsterId: SECRET_MONSTER_ID,
+			isNew: true,
+			isDream: false,
+			iskierkiGained: 0,
+		},
+	}
+}
+
 // localStorage opakowany w try/catch (tryb prywatny Safari rzuca na setItem);
 // uszkodzony JSON traktowany jak brak zapisu
 function safeStorage(): Storage {
@@ -228,13 +245,18 @@ export const useGame = create<GameState>()(
 
 			// stan rundy żyje tylko na ekranie rundy; wejście do wioski gasi
 			// sesyjny badge „stać cię!" na Home; wejście na osiągnięcia gasi toasty
-			// (toast jest klikalny i prowadzi właśnie tu — reszta kolejki jest zbędna)
+			// (toast jest klikalny i prowadzi właśnie tu — reszta kolejki jest zbędna).
+			// Przez domek przechodzi każde domknięcie kolekcji (wyklucie, wyprawa, start
+			// gry), więc tu czeka tajny potworek; clearLastHatch pokazuje go wcześniej,
+			// gdy w gnieździe są jeszcze jajka.
 			goTo: (screen) =>
 				set((s) => ({
 					screen,
+					lastHatch: null,
 					round: screen === "round" ? s.round : null,
 					villageVisited: s.villageVisited || screen === "village",
 					achievementQueue: screen === "achievements" ? [] : s.achievementQueue,
+					...(screen === "home" ? revealSecret(s) : null),
 				})),
 
 			// pauza jest polem rundy, więc ginie razem z nią (patrz RoundState)
@@ -423,7 +445,7 @@ export const useGame = create<GameState>()(
 
 			// „Koniec na dziś": fragmenty, mastery i eggStarBank już zapisane (commit
 			// per odpowiedź), jajka mają już finalny kolor; runda nie liczy się do totalRounds
-			exitRoundEarly: () => set({ round: null, screen: "home" }),
+			exitRoundEarly: () => get().goTo("home"),
 
 			// wykluwa wybrane jajko (gracz wybiera kolejność w gnieździe); domyślnie pierwsze
 			hatchEgg: (index = 0) => {
@@ -493,7 +515,7 @@ export const useGame = create<GameState>()(
 				get().checkAchievements()
 			},
 
-			clearLastHatch: () => set({ lastHatch: null }),
+			clearLastHatch: () => set((s) => revealSecret(s) ?? { lastHatch: null }),
 
 			setDreamMonster: (id) => set({ dreamMonsterId: id }),
 
@@ -810,3 +832,5 @@ export const useGame = create<GameState>()(
 useGame.getState().applyDecay()
 // po cichu odblokuj osiągnięcia już zasłużone (po wdrożeniu funkcji / migracji v5→v6)
 useGame.getState().reconcileAchievements()
+// kolekcja domknięta wcześniej (przed tajnym potworkiem albo tuż przed zamknięciem gry)
+useGame.getState().goTo("home")

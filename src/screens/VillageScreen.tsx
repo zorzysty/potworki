@@ -76,7 +76,7 @@ import {
 	nextLevelCost,
 	villageRoster,
 } from "../game/village"
-import { MONSTERS } from "../monsters/catalog"
+import { monsterById } from "../monsters/catalog"
 import { MonsterSvg } from "../monsters/MonsterSvg"
 import { useGame } from "../store/store"
 
@@ -495,7 +495,7 @@ export function VillageScreen() {
 	// obóz wyprawy: postęp x/y rund + imię podróżnika (dymek po tapnięciu)
 	const camp = expedition ? expeditionProgress(expedition, totalRounds) : null
 	const travelerName = expedition
-		? MONSTERS[expedition.monsterId]?.name
+		? monsterById(expedition.monsterId)?.name
 		: undefined
 	// pomnik przedstawia PIERWSZEGO wyklutego potworka dziecka
 	const firstHatchedId = firstHatched(ownedMonsters)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { EXPEDITIONS_BY_ID } from "../game/expeditions"
 import type { RoundState } from "../game/round"
-import { MONSTERS } from "../monsters/catalog"
+import { monsterById } from "../monsters/catalog"
 import { confetti } from "./confetti"
 import { MonsterStage } from "./MonsterStage"
 import { RARITY_META } from "./rarity"
@@ -19,7 +19,7 @@ export function ExpeditionReturn({
 	onDone: () => void
 }) {
 	const foundMonster =
-		back.foundMonsterId === null ? undefined : MONSTERS[back.foundMonsterId]
+		back.foundMonsterId === null ? undefined : monsterById(back.foundMonsterId)
 	const [revealed, setRevealed] = useState(!foundMonster)
 	useScrollLock()
 

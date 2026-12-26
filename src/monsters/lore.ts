@@ -1,4 +1,4 @@
-import { type Dna, MONSTERS, mulberry32 } from "./catalog"
+import { type Dna, MONSTERS, mulberry32, SECRET_MONSTER_ID } from "./catalog"
 import type { Clan } from "./legends"
 import { originOf } from "./world"
 
@@ -130,7 +130,17 @@ export interface MonsterLore {
 	funFact: string
 }
 
+// tajny potworek jest narysowany ręcznie (secret.tsx), więc i opisany ręcznie
+const SECRET_LORE: MonsterLore = {
+	species: "Skrzydlaty Włochacz morski",
+	blurb:
+		"To Skrzydlaty Włochacz morski. Spogląda jednym wielkim fioletowym okiem i błyska kiełkami w szerokim uśmiechu. Ma puszyste futerko i dwa małe żółte skrzydełka.",
+	funFact:
+		"Czy wiesz, że pokazuje się tylko temu, kto poznał wszystkie inne potworki?",
+}
+
 export function loreFor(id: number): MonsterLore {
+	if (id === SECRET_MONSTER_ID) return SECRET_LORE
 	const monster = MONSTERS[id]
 	if (!monster) return { species: "", blurb: "", funFact: "" }
 	const { dna } = monster

@@ -12,7 +12,12 @@ import { MonsterStage } from "../components/MonsterStage"
 import { MODE_BADGES, MODE_NAMES } from "../components/modeLabels"
 import { RARITY_META } from "../components/rarity"
 import { SparkWallet } from "../components/SparkWallet"
-import { ownedCount as collectionCount } from "../game/collection"
+import {
+	ownedCount as collectionCount,
+	collectionMonsters,
+	collectionSize,
+	isCollectionComplete,
+} from "../game/collection"
 import type { CosmeticSlot, CosmeticsState } from "../game/cosmetics"
 import {
 	COSMETIC_SLOTS,
@@ -36,8 +41,8 @@ import {
 	isGapOnly,
 	isMemoryOnly,
 	isPairsOnly,
-	MONSTER_COUNT,
-	MONSTERS,
+	type Monster,
+	monsterById,
 } from "../monsters/catalog"
 import { loreFor } from "../monsters/lore"
 import { MonsterSvg } from "../monsters/MonsterSvg"
@@ -47,11 +52,8 @@ import { useGame } from "../store/store"
 // Wyświetlanie po rzadkości (common→legendary), w obrębie rzadkości po id.
 // Id nie są już ciągłe po rzadkości (nowe potworki dochodzą na końcu), więc
 // sortujemy jawnie zamiast polegać na kolejności id.
-const SORTED_MONSTERS = [...MONSTERS].sort(
-	(a, b) =>
-		RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity) ||
-		a.id - b.id,
-)
+const byRarity = (a: Monster, b: Monster) =>
+	RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity) || a.id - b.id
 
 // The wardrobe stays collapsed initially so the passport remains a character
 // card. Its live preview keeps outfit changes visible while browsing items.
@@ -315,7 +317,7 @@ function MonsterCard({
 
 	// caller renderuje kartę tylko dla posiadanego istniejącego potworka
 	// (guard PRZED pochodnymi — dalej `monster` jest już pewny)
-	const monster = MONSTERS[monsterId]
+	const monster = monsterById(monsterId)
 	if (!monster || !owned) return null
 
 	// Paszport: krainę nazywamy wyłącznie gdy odblokowana (inaczej zdradziłaby
@@ -517,7 +519,7 @@ function MonsterCardLocked({
 }) {
 	const dreamMonsterId = useGame((s) => s.dreamMonsterId)
 	const setDreamMonster = useGame((s) => s.setDreamMonster)
-	const monster = MONSTERS[monsterId]
+	const monster = monsterById(monsterId)
 	if (!monster) return null
 
 	return (
@@ -622,7 +624,7 @@ const CollectionTile = memo(function CollectionTile({
 	cosmetics,
 	onSelect,
 }: {
-	monster: (typeof MONSTERS)[number]
+	monster: Monster
 	owned: boolean
 	isDream: boolean
 	traveling: boolean
@@ -739,6 +741,7 @@ export function CollectionScreen() {
 	const gridRef = useRef<HTMLDivElement>(null)
 	usePaintInIdle(gridRef, filter)
 	const ownedCount = collectionCount(ownedMonsters)
+	const total = collectionSize(ownedMonsters)
 	// studnia życzeń: bez fontanny przycisk kupna ustępuje zajawce (fontanna →
 	// Wioska); guard w store czyta ten sam obiekt
 	const wish = wishEgg({
@@ -747,21 +750,20 @@ export function CollectionScreen() {
 		achievementStats,
 		village,
 	})
-	const selected = selectedId !== null ? MONSTERS[selectedId] : undefined
+	const selected = selectedId !== null ? monsterById(selectedId) : undefined
 	const selectedOwned =
 		selectedId !== null ? ownedMonsters[selectedId] : undefined
 
-	const visibleMonsters = SORTED_MONSTERS.filter(
-		(monster) =>
-			filter === "all" ||
-			(filter === "owned"
-				? monster.id in ownedMonsters
-				: !(monster.id in ownedMonsters)),
-	)
+	const visibleMonsters = collectionMonsters(ownedMonsters)
+		.filter(
+			({ id }) =>
+				filter === "all" || id in ownedMonsters === (filter === "owned"),
+		)
+		.sort(byRarity)
 	const filters = [
-		{ id: "all", label: "Wszystkie", count: MONSTER_COUNT },
+		{ id: "all", label: "Wszystkie", count: total },
 		{ id: "owned", label: "Poznane", count: ownedCount },
-		{ id: "locked", label: "Do odkrycia", count: MONSTER_COUNT - ownedCount },
+		{ id: "locked", label: "Do odkrycia", count: total - ownedCount },
 	] as const
 	return (
 		<main className="catalog-screen collection-screen">
@@ -778,17 +780,17 @@ export function CollectionScreen() {
 							Poznane
 							<strong>
 								{ownedCount}
-								<span>/{MONSTER_COUNT}</span>
+								<span>/{total}</span>
 							</strong>
 						</h2>
 						<progress
 							className="catalog-total-progress"
 							value={ownedCount}
-							max={MONSTER_COUNT}
+							max={total}
 							aria-label="Poznane potworki"
 						/>
 						<p>
-							{ownedCount === MONSTER_COUNT
+							{isCollectionComplete(ownedMonsters)
 								? "Cała kolekcja jest Twoja!"
 								: "Każde jajko to nowa znajomość."}
 						</p>

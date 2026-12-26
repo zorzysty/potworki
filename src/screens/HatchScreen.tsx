@@ -10,9 +10,9 @@ import { MODE_BADGES } from "../components/modeLabels"
 import { NEST_SLOTS, NestArt, nestSlotStyle } from "../components/NestArt"
 import { RARITY_META } from "../components/rarity"
 import { iskierkiWord } from "../components/SparkWallet"
-import { isCollectionComplete } from "../game/collection"
+import { isCollectionComplete, secretMonsterDue } from "../game/collection"
 import { ISKIERKI_CAP } from "../game/rewards"
-import { MONSTERS } from "../monsters/catalog"
+import { monsterById, SECRET_MONSTER_ID } from "../monsters/catalog"
 import { useGame } from "../store/store"
 
 // kontur jajka z EggView (viewBox 120×150) spróbkowany do wielokąta w % —
@@ -50,10 +50,14 @@ export function HatchScreen() {
 	// indeks może się zdezaktualizować po wykluciu (lista się skraca) — przytnij do zakresu
 	const safeIndex = Math.min(selectedIndex, Math.max(0, pendingEggs.length - 1))
 	const egg = pendingEggs[safeIndex]
-	const monster = lastHatch ? MONSTERS[lastHatch.monsterId] : undefined
-	// ten wyklut domknął katalog (fanfary): ownedMonsters jest już po wpisie
+	const monster = lastHatch ? monsterById(lastHatch.monsterId) : undefined
+	// ten wyklut domknął kolekcję (ownedMonsters jest już po wpisie). Fanfary grają
+	// raz: gdy zaraz wejdzie tajny potworek, czekają na jego ekran — on pojawia się
+	// przy każdym domknięciu, także z wyprawy i ze starego zapisu
 	const collectionComplete =
-		lastHatch?.isNew === true && isCollectionComplete(ownedMonsters)
+		lastHatch?.isNew === true &&
+		isCollectionComplete(ownedMonsters) &&
+		!secretMonsterDue(ownedMonsters)
 
 	const nestOrder =
 		order.length === pendingEggs.length ? order : pendingEggs.map((_, i) => i)
@@ -161,10 +165,7 @@ export function HatchScreen() {
 		}
 	}
 
-	const leave = () => {
-		clearLastHatch()
-		goTo("home")
-	}
+	const leave = () => goTo("home")
 
 	return (
 		<main className="catalog-screen hatch-screen">
@@ -180,12 +181,19 @@ export function HatchScreen() {
 
 			<div className="hatch-content night-scene">
 				{monster && lastHatch ? (
-					<section className="reveal" data-dream={lastHatch.isDream}>
+					// key: tajny potworek wchodzi zaraz po ostatnim zwykłym — animacje od nowa
+					<section
+						key={lastHatch.monsterId}
+						className="reveal"
+						data-dream={lastHatch.isDream}
+					>
 						{lastHatch.isNew && (
 							<div className="reveal-heading anim-pop">
-								{lastHatch.isDream
-									? "WYMARZONY POTWOREK! 💖"
-									: "NOWY POTWOREK! ✨"}
+								{lastHatch.monsterId === SECRET_MONSTER_ID
+									? "SPECJALNY POTWOREK! 🌟"
+									: lastHatch.isDream
+										? "WYMARZONY POTWOREK! 💖"
+										: "NOWY POTWOREK! ✨"}
 							</div>
 						)}
 						{collectionComplete && (

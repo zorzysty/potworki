@@ -6,6 +6,7 @@ import type { FactStats } from "../game/adaptive"
 import { emptyStats, stageFacts, VISIT_BONUS } from "../game/adaptive"
 import { isCollectionComplete } from "../game/collection"
 import { COSMETICS } from "../game/cosmetics"
+import { withOwned } from "../game/debug"
 import {
 	EXPEDITIONS_BY_ID,
 	type ExpeditionDef,
@@ -37,7 +38,9 @@ import {
 	isDivisionOnly,
 	isGapOnly,
 	MONSTER_COUNT,
+	MONSTERS,
 	rarityOf,
+	SECRET_MONSTER_ID,
 } from "../monsters/catalog"
 import { SAVE_KEYS } from "./schema"
 import { mergePersisted, useGame } from "./store"
@@ -452,14 +455,17 @@ describe("hatchEgg — gwarancje", () => {
 		expect(game().iskierki).toBe(999)
 	})
 
+	const full = () =>
+		withOwned(
+			{},
+			MONSTERS.map((m) => m.id),
+			true,
+			1,
+		)
+
 	test("ostatni brakujący potworek: isNew i katalog domknięty (ekran liczy fanfary z ownedMonsters)", () => {
 		suppressAchievements()
-		const allButZero = Object.fromEntries(
-			Array.from({ length: MONSTER_COUNT - 1 }, (_, i) => [
-				i + 1,
-				{ hatchedAt: 1 },
-			]),
-		)
+		const { 0: _, ...allButZero } = full()
 		// Jajko Życzeń z wymarzonym = dokładnie on → deterministyczne domknięcie
 		useGame.setState({
 			ownedMonsters: allButZero,
@@ -469,6 +475,60 @@ describe("hatchEgg — gwarancje", () => {
 		game().hatchEgg()
 		expect(game().lastHatch?.isNew).toBe(true)
 		expect(isCollectionComplete(game().ownedMonsters)).toBe(true)
+	})
+
+	describe("tajny potworek", () => {
+		test("domknięcie kolekcji: po ostatnim zwykłym od razu ekran tajnego, dokładnie raz", () => {
+			suppressAchievements()
+			const { 0: _, ...allButZero } = full()
+			useGame.setState({
+				ownedMonsters: allButZero,
+				dreamMonsterId: 0,
+				pendingEggs: [
+					{ quality: "wish", mode: "mult" },
+					{ quality: "normal", mode: "mult" },
+				],
+				screen: "hatch",
+			})
+			game().hatchEgg()
+			expect(game().lastHatch?.monsterId).toBe(0)
+			expect(SECRET_MONSTER_ID in game().ownedMonsters).toBe(false)
+			game().clearLastHatch()
+			expect(game().lastHatch?.monsterId).toBe(SECRET_MONSTER_ID)
+			expect(SECRET_MONSTER_ID in game().ownedMonsters).toBe(true)
+			expect(isCollectionComplete(game().ownedMonsters)).toBe(true)
+			game().clearLastHatch()
+			expect(game().lastHatch).toBeNull()
+			game().goTo("home")
+			expect(game().screen).toBe("home")
+		})
+
+		test("komplet spoza ekranu wyklucia (wyprawa, stary zapis): czeka na drodze do domku", () => {
+			useGame.setState({ ownedMonsters: full(), screen: "round" })
+			game().goTo("home")
+			expect(game().screen).toBe("hatch")
+			expect(game().lastHatch?.monsterId).toBe(SECRET_MONSTER_ID)
+			game().goTo("home")
+			expect(game().screen).toBe("home")
+			expect(game().lastHatch).toBeNull()
+		})
+
+		test("komplet z wyprawy, potem kolejna runda przerwana w pauzie: też nie omija tajnego", () => {
+			useGame.setState({ ownedMonsters: full() })
+			game().startRound()
+			game().exitRoundEarly()
+			expect(game().round).toBeNull()
+			expect(game().screen).toBe("hatch")
+			expect(game().lastHatch?.monsterId).toBe(SECRET_MONSTER_ID)
+		})
+
+		test("niepełna kolekcja: nic się nie dzieje", () => {
+			const { 5: _, ...partial } = full()
+			useGame.setState({ ownedMonsters: partial })
+			game().goTo("home")
+			expect(game().screen).toBe("home")
+			expect(SECRET_MONSTER_ID in game().ownedMonsters).toBe(false)
+		})
 	})
 
 	test("duplikat przy prawie pełnym portfelu: ekran obiecuje tyle, ile dostał portfel", () => {

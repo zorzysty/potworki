@@ -1,19 +1,21 @@
 import { type ComponentType, useEffect, useState } from "react"
 import { AchievementToast } from "./components/AchievementToast"
 import { whenIdle } from "./components/idle"
+import { HatchScreen } from "./screens/HatchScreen"
 import { HomeScreen } from "./screens/HomeScreen"
 import { RoundScreen } from "./screens/RoundScreen"
 import { useGame } from "./store/store"
 
 const DEBUG_ENABLED = new URLSearchParams(window.location.search).has("debug")
 
-// Home i runda są w głównym chunku; reszta dociąga się w idle zaraz po starcie.
+// Home, runda i wyklucie są w głównym chunku; reszta dociąga się w idle zaraz po
+// starcie. Wyklucie celowo NIE jest leniwe: potworek trafia do zapisu razem z
+// wejściem na ekran, więc brak chunku zjadłby jednorazowe odsłonięcie (tajny!).
 const LAZY = {
 	map: () => import("./screens/MapScreen").then((m) => m.MapScreen),
 	village: () => import("./screens/VillageScreen").then((m) => m.VillageScreen),
 	collection: () =>
 		import("./screens/CollectionScreen").then((m) => m.CollectionScreen),
-	hatch: () => import("./screens/HatchScreen").then((m) => m.HatchScreen),
 	achievements: () =>
 		import("./screens/AchievementsScreen").then((m) => m.AchievementsScreen),
 	debug: () => import("./screens/DebugScreen").then((m) => m.DebugScreen),
@@ -72,6 +74,7 @@ function LazyScreen({ name }: { name: LazyName }) {
 
 export function App() {
 	const screen = useGame((s) => s.screen)
+	const lastHatch = useGame((s) => s.lastHatch)
 
 	// fizyczna klawiatura → te same akcje store co keypad dotykowy
 	useEffect(() => {
@@ -100,15 +103,14 @@ export function App() {
 	// Każdy nowy ekran zaczyna się od GÓRY. Ekrany to maszyna stanów bez
 	// routera, więc przewijany jest CAŁY dokument i pozycja scrolla przeżywa
 	// przełączenie — bez tego wejście z przewiniętego Home w „Moje Potworki"
-	// odsłaniało środek listy zamiast nagłówka. Jedyne miejsce resetu: ekran
-	// zmienia sześć akcji store (`goTo`, `startRound`, `startVisitRound`,
-	// `exitRoundEarly`, `buyWishEgg`, `debugReset`), a sam store celowo NIE
-	// dotyka DOM-u (testy chodzą bez przeglądarki). Skok natychmiastowy —
-	// nowy ekran nigdy nie „dojeżdża" na oczach dziecka.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `screen` to wyzwalacz, nie odczyt
+	// odsłaniało środek listy zamiast nagłówka. Jedyne miejsce resetu: store
+	// celowo NIE dotyka DOM-u (testy chodzą bez przeglądarki). `lastHatch` też wyzwala: tajny potworek wchodzi
+	// po ostatnim zwykłym bez zmiany `screen`. Skok natychmiastowy — nowy ekran
+	// nigdy nie „dojeżdża" na oczach dziecka.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `screen` i `lastHatch` to wyzwalacze, nie odczyty
 	useEffect(() => {
 		window.scrollTo(0, 0)
-	}, [screen])
+	}, [screen, lastHatch])
 
 	useEffect(() => {
 		preloadScreens()
@@ -143,6 +145,7 @@ export function App() {
 			<div className="mx-auto min-h-[var(--app-vh)] max-w-lg land:max-w-none">
 				{screen === "home" && <HomeScreen debugEnabled={DEBUG_ENABLED} />}
 				{screen === "round" && <RoundScreen debugEnabled={DEBUG_ENABLED} />}
+				{screen === "hatch" && <HatchScreen />}
 				{screen in LAZY && (screen !== "debug" || DEBUG_ENABLED) && (
 					<LazyScreen name={screen as LazyName} />
 				)}
